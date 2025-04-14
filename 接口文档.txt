@@ -1,0 +1,11 @@
+backend:
+最顶层为SE，下面包含若干个app模块，每个模块下包含urls.py和views.py
+
+    mapping app：地图绘制模块
+        /api/start_basic_mapping：前段需要传入“start”信号启动基础地图绘制，返回绘制状态Json字段('status'， 'message')
+
+
+
+
+
+
