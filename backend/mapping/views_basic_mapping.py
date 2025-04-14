@@ -21,9 +21,10 @@ def init_ros_environment():
     stdout, stderr = process.communicate()
     if process.returncode == 0:
         print(stdout.decode())
+        return True
     else:
         print(f"Error: {stderr.decode()}")
-
+        return False
 
 
 @require_http_methods(["POST"])
@@ -31,15 +32,13 @@ def start_basic_mapping(request):
     """
     Run mapping launch file
     """
+    while not init_ros_environment():
+        print("Failed to initialize ROS environment, retrying...")
+    print("ROS environment initialized, starting mapping...")
     try:
-        # 获取请求中的数据
         data = request.POST
-        # 检查数据中是否包含'start'信号
         if 'start' in data:
-            # 构建roslaunch命令
-            # 假设'roslaunch shelfmate run.launch'位于catkin_ws工作空间的根目录下
             command = ['roslaunch', 'shelfmate', 'run.launch']
-            # 使用subprocess.Popen启动roslaunch进程
             process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             stdout, stderr = process.communicate()
             print(stdout.decode())
