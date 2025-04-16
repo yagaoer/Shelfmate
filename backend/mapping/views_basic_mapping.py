@@ -9,6 +9,7 @@ import subprocess
 import subprocess
 import os
 from . import paths
+from django.views.decorators.csrf import csrf_exempt
 
 
 
@@ -26,7 +27,7 @@ def init_ros_environment():
         print(f"Error: {stderr.decode()}")
         return False
 
-
+@csrf_exempt
 @require_http_methods(["POST"])
 def start_basic_mapping(request):
     """
@@ -37,16 +38,16 @@ def start_basic_mapping(request):
     print("ROS environment initialized, starting mapping...")
     try:
         data = request.POST
-        if 'start' in data:
+        if data.start:
             command = ['roslaunch', 'shelfmate', 'run.launch']
             process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             stdout, stderr = process.communicate()
             print(stdout.decode())
             if process.returncode == 0:
-                return JsonResponse({'status': 'success', 'message': 'ROS launch file executed successfully.'})
+                return JsonResponse({'status':  200, 'message': 'ROS launch file executed successfully.'})
             else:
-                return JsonResponse({'status': 'error', 'message': stderr.decode()})
+                return JsonResponse({'status': 401, 'message': stderr.decode()})
         else:
-            return JsonResponse({'status': 'error', 'message': 'No start signal received.'})
+            return JsonResponse({'status': 402, 'message': 'No start signal received.'})
     except Exception as e:
-        return JsonResponse({'status': 'error', 'message': str(e)})
+        return JsonResponse({'status': 403, 'message': str(e)})
