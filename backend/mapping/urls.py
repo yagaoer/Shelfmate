@@ -2,8 +2,10 @@ from django.urls import path
 from . import views_basic_mapping
 
 urlpatterns = [
-    path('start_basic_mapping', views_basic_mapping.start_basic_mapping, name='start_basic_mapping'), # start mapping rviz
-    path('stop_basic_mapping', views_basic_mapping.stop_basic_mapping, name='stop_basic_mapping'),    # stop mapping rviz
-    path('start_simulation', views_basic_mapping.start_simulation, name='start_simulation'),          # start simulation gazebo
-    
+    path('start_simulation', views_basic_mapping.start_simulation),     # 开始仿真
+    path('start_mapping', views_basic_mapping.start_mapping),           # 开始建图
+    path('stop_simulation', views_basic_mapping.stop_simulation),       # 停止仿真 关闭RVIZ
+    path('save_mapping', views_basic_mapping.save_mapping),             # 保存建图 
+
+    path('stop_and_save_mapping', views_basic_mapping.stop_and_save_mapping),  # 停止RVIZ 并保存建图
 ]
