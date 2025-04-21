@@ -92,16 +92,15 @@ class ROSClient:
                 return False
         return True
 
-    def start_mapping(self, start_command):
-        """启动仿真"""
-        start_process = subprocess.Popen(start_command, shell=True)
+    def start_command(self, command):
+        start_process = subprocess.Popen(command, shell=True)
         start_process.wait()  # 等待命令完成
         
         if start_process.returncode == 0:
-            print("Rviz 和 Gazebo 启动成功")
+            print(f"{command}: Started successfully.")
             return True
         else:
-            print("启动 Rviz 和 Gazebo 失败")
+            print(f"{command}: Failed to start simulation.")
             return False
 
     def stop_mapping(self, stop_command):
@@ -133,18 +132,15 @@ class ROSClient:
 
 ros_client = ROSClient()
 
+
 @csrf_exempt
 @require_http_methods(["POST"])
-def start_basic_mapping(request):
-    """启动基本地图构建的ROS launch文件"""
+def start_simulation(request):
+    """启动仿真（Gazebo"""
     try:
-        # 初始化ROS环境
         if not ros_client.init_ros_environment():
             return JsonResponse({'status': 500, 'error': 'Failed to initialize ROS environment'})
 
-        ros_client.init_executor()
-
-        # 解析请求数据
         if request.content_type == 'application/json':
             try:
                 data = json.loads(request.body)
@@ -154,52 +150,70 @@ def start_basic_mapping(request):
             data = request.POST
 
         if data.get('start'):
-            process_id = str(int(time.time()))  # 使用时间戳作为进程ID
-            
-            # 使用线程池异步执行ROS命令
-            try:
-                future = executor.submit(
-                    ros_client.run_ros_command,
-                    commands.START_BASIC_MAPPING,
-                    process_id
-                )
-            except RuntimeError as e:
-                # 如果执行器已经关闭，重新初始化一个新的执行器
-                print("Executor has been shutdown, reinitializing executor.")
-                ros_client.init_executor()
-                future = executor.submit(
-                    ros_client.run_ros_command,
-                    commands.START_BASIC_MAPPING,
-                    process_id
-                )
-            
-            # 立即返回响应，不等待进程完成
-            return JsonResponse({
-                'status': 200,
-                'message': 'ROS launch file started successfully',
-                'process_id': process_id
-            })
+            success = ros_client.start_command(commands.START_SIM)
+            if success:
+                return JsonResponse({
+                    'status': 200,
+                    'message': 'Simulation started successfully'
+                })
+            else:
+                return JsonResponse({
+                    'status': 500,
+                    'message': 'Failed to start simulation'
+                })
         else:
-            return JsonResponse({
-                'status': 410,
-                'message': 'No start signal received'
-            })
+            return JsonResponse({'status': 410, 'message': 'No start signal received'})
     except Exception as e:
-        return JsonResponse({
-            'status': 411, 
-            'message': str(e)
-        })
+        return JsonResponse({'status': 411, 'message': str(e)})
+    finally:
+        print("#################### Simulation Command #######################")
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def start_basic_mapping(request):
+    """发送地图建图命令（run）"""
+    try:
+        if not ros_client.init_ros_environment():
+            return JsonResponse({'status': 500, 'error': 'Failed to initialize ROS environment'})
+
+        if request.content_type == 'application/json':
+            try:
+                data = json.loads(request.body)
+            except json.JSONDecodeError:
+                return JsonResponse({'status': 400, 'message': 'Invalid JSON data'})
+        else:
+            data = request.POST
+
+        if data.get('start'):
+            success = ros_client.start_command(commands.START_BASIC_MAPPING)
+            if success:
+                return JsonResponse({
+                    'status': 200,
+                    'message': 'Mapping command sent successfully'
+                })
+            else:
+                return JsonResponse({
+                    'status': 500,
+                    'message': 'Failed to send mapping command'
+                })
+        else:
+            return JsonResponse({'status': 410, 'message': 'No start signal received'})
+    except Exception as e:
+        return JsonResponse({'status': 411, 'message': str(e)})
+    finally:
+        print("#################### Mapping Command #######################")
+
+
 
 @csrf_exempt
 @require_http_methods(["POST"])
 def stop_basic_mapping(request):
     """停止mapping节点并保存地图，然后关闭Rviz和Gazebo"""
     try:
-        # 初始化ROS环境
         if not ros_client.init_ros_environment():
             return JsonResponse({'status': 500, 'error': 'Failed to initialize ROS environment'})
 
-        # 解析请求数据
         if request.content_type == 'application/json':
             try:
                 data = json.loads(request.body)
@@ -210,43 +224,34 @@ def stop_basic_mapping(request):
 
         if data.get('stop'):
             process_id = data.get('process_id')
-            
-            # 如果有process_id，尝试终止对应进程
             ros_client.stop_ros_process(process_id)
-            
-            # Step 1: 执行map_saver保存地图
-            # save_process = subprocess.Popen(
-            #     commands.SAVE_MAP,
-            #     shell=True,
-            #     stdout=subprocess.PIPE,
-            #     stderr=subprocess.PIPE
-            # )
-            # save_stdout, save_stderr = save_process.communicate()
-            # print("地图保存结果:")
-            # print(save_stdout.decode())
-            
-            # if save_process.returncode != 0:
-            #     return JsonResponse({
-            #         'status': 402, 
-            #         'message': 'Failed to save map: ' + save_stderr.decode()
-            #     })
 
-            # Step 2: 关闭Rviz和Gazebo
-            print("正在关闭Rviz和Gazebo...")
+            # Step 1: 保存地图
+            print("正在保存地图...")
+            map_saved = ros_client.start_command(commands.SAVE_MAP)
+
+            if not map_saved:
+                return JsonResponse({
+                    'status': 402, 
+                    'message': 'Failed to save map.'
+                })
+
+            # Step 2: 关闭 Rviz
+            print("正在关闭 Rviz...")
             rviz_closed = ros_client.stop_mapping(commands.KILL_RVIZ)
-            gazebo_closed = ros_client.stop_mapping(commands.KILL_GAZEBO)
+            # 如果需要的话也可以恢复 gazebo_closed
+            # gazebo_closed = ros_client.stop_mapping(commands.KILL_GAZEBO)
 
-            if rviz_closed and gazebo_closed:
+            if rviz_closed:
                 return JsonResponse({
                     'status': 200, 
-                    'message': 'Map saved and Rviz/Gazebo closed successfully.'
+                    'message': 'Map saved and Rviz closed successfully.'
                 })
             else:
                 return JsonResponse({
-                    'status': 402, 
-                    'message': 'Failed to close Rviz or Gazebo.',
-                    'rviz': rviz_closed,
-                    'gazebo': gazebo_closed
+                    'status': 403, 
+                    'message': 'Map saved but failed to close Rviz.',
+                    'rviz': rviz_closed
                 })
         else:
             return JsonResponse({
@@ -258,3 +263,6 @@ def stop_basic_mapping(request):
             'status': 411, 
             'message': str(e)
         })
+    finally:
+        print("#################### Ending Command #######################")
+
