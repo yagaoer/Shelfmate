@@ -1,11 +1,7 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
 import { Box, AppBar, Toolbar, Typography, IconButton, Container, useTheme, Tooltip } from '@mui/material';
-import { useDispatch, useSelector } from 'react-redux';
-import { RootState } from '../store';
-import { toggleTheme } from '../store/themeSlice';
-import Brightness4Icon from '@mui/icons-material/Brightness4';
-import Brightness7Icon from '@mui/icons-material/Brightness7';
+import { useDispatch } from 'react-redux';
 import HomeIcon from '@mui/icons-material/Home';
 import { useNavigate } from 'react-router-dom';
 
@@ -13,7 +9,8 @@ const MainLayout: React.FC = () => {
   const theme = useTheme();
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const themeMode = useSelector((state: RootState) => state.theme.mode);
+  // 直接使用light模式
+  const themeMode = 'light';
 
   return (
     <Box sx={{ 
@@ -42,12 +39,6 @@ const MainLayout: React.FC = () => {
           >
             仓储机器人管理系统
           </Typography>
-          
-          <Tooltip title={themeMode === 'light' ? '切换到深色模式' : '切换到浅色模式'}>
-            <IconButton color="inherit" onClick={() => dispatch(toggleTheme())}>
-              {themeMode === 'light' ? <Brightness4Icon /> : <Brightness7Icon />}
-            </IconButton>
-          </Tooltip>
         </Toolbar>
       </AppBar>
       
