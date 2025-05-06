@@ -1,8 +1,12 @@
 from . import paths
 import os
 
+
 SETUP_ROS_ENVS = f"source {paths.setup_path} && echo 'ROS environment initialized'"
-START_SIM = "roslaunch shelfmate run.launch sim:=true"
+
+START_PREREQ = f"roslaunch shelfmate prereq.launch sim:={paths.SIM_MODE}"
+START_RUN = "roslaunch shelfmate run.launch"
+
 START_BASIC_MAPPING = "rostopic pub -1 /sm/mapping/cmd std_msgs/String \"{data: 'run'}\""
 SAVE_MAPPING = "rostopic pub -1 /sm/mapping/cmd std_msgs/String \"{data: 'save'}\""
 KILL_BASIC_MAPPING_NODE = f"rosnode kill /sm/mapping"
@@ -11,15 +15,19 @@ QUIT_ALL = "rostopic pub -1 /sm/cmd std_msgs/String \"data: 'quit'\" "
 LOAD_MAP = "rostopic pub -1 /sm/mapping/cmd std_msgs/String \"{data: 'load'}\""
 UNLOAD_MAP = "rostopic pub -1 /sm/mapping/cmd std_msgs/String \"{data: 'unload'}\""
 
+
+
+
+
 command_map = {
     'start_simulation': {
         'flag': 'start',
-        'cmd': START_SIM,
+        'cmd': f"{START_PREREQ} & sleep 2 && {START_RUN}",
         'msg_success': '仿真启动成功',
         'msg_fail': '仿真启动失败'
     },
     'start_mapping': {
-        'flag': 'start',
+        'flag': 'run',
         'cmd': START_BASIC_MAPPING,
         'msg_success': '建图命令发送成功',
         'msg_fail': '建图命令发送失败'
@@ -35,5 +43,17 @@ command_map = {
         'cmd': SAVE_MAPPING,
         'msg_success': '地图保存命令发送成功',
         'msg_fail': '地图保存命令发送失败'
+    },
+    'load_mapping': {
+        'flag': 'load',
+        'cmd': LOAD_MAP,
+        'msg_success': '地图加载命令发送成功',
+        'msg_fail': '地图加载命令发送失败'
+    },
+    'unload_mapping': {
+        'flag': 'unload',
+        'cmd': UNLOAD_MAP,
+        'msg_success': '地图卸载命令发送成功',
+        'msg_fail': '地图卸载命令发送失败'
     }
 }

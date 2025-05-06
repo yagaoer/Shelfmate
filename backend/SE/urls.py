@@ -18,5 +18,6 @@ from django.contrib import admin
 from django.urls import path, include
 
 urlpatterns = [
-    path('api/', include('mapping.urls')),
+    path('api/mapping/', include('mapping.urls')),
+    path('api/grapping/', include('grapping.urls')),
 ]

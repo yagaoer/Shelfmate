@@ -3,8 +3,9 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from . import commands
-from .commands import command_map
+from .commands import command_map, START_PREREQ, START_RUN
 from .rosclients import ROSClient
+import subprocess
 
 ros_client = ROSClient()
 
@@ -51,7 +52,15 @@ def stop_simulation(request):
 def save_mapping(request):
     return ros_command_handler(request, 'save_mapping')
 
+@csrf_exempt
+@require_http_methods(["POST"])
+def load_mapping(request):
+    return ros_command_handler(request, 'load_mapping')
 
+@csrf_exempt
+@require_http_methods(["POST"])
+def unload_mapping(request):
+    return ros_command_handler(request, 'unload_mapping')
 
 # ==== 统一接口处理器 ====
 
