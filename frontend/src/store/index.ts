@@ -1,12 +1,10 @@
 import { configureStore } from '@reduxjs/toolkit';
-import themeReducer from './themeSlice';
-import mappingReducer from './mappingSlice';
+import robotReducer from './robotSlice';
 
 // 配置全局状态存储
 export const store = configureStore({
   reducer: {
-    theme: themeReducer,
-    mapping: mappingReducer,
+    robot: robotReducer,
   },
 });
 

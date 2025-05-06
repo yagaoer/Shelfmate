@@ -1,7 +1,6 @@
 import React from 'react';
 import { Box, Container, Grid, Typography, Paper, useTheme } from '@mui/material';
-import { motion } from 'framer-motion';
-import NavCard from '../components/Home/NavCard';
+import { Link } from 'react-router-dom';
 import MapIcon from '@mui/icons-material/Map';
 import ExploreIcon from '@mui/icons-material/Explore';
 import MiscellaneousServicesIcon from '@mui/icons-material/MiscellaneousServices';
@@ -42,71 +41,89 @@ const HomePage: React.FC = () => {
     },
   ];
 
-  // 容器动画
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-      },
-    },
-  };
-
   return (
     <Container maxWidth="lg">
       <Box sx={{ 
-        backgroundImage: `radial-gradient(${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.02)'} 1px, transparent 1px)`,
+        backgroundImage: `radial-gradient(rgba(0,0,0,0.02) 1px, transparent 1px)`,
         backgroundSize: '20px 20px',
         borderRadius: 3,
         p: { xs: 2, md: 5 },
         mb: 6
       }}>
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+        <Typography 
+          variant="h3" 
+          component="h1" 
+          align="center"
+          gutterBottom
+          sx={{ 
+            fontWeight: 700,
+            background: `linear-gradient(120deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            mb: 1
+          }}
         >
-          <Typography 
-            variant="h3" 
-            component="h1" 
-            align="center"
-            gutterBottom
-            sx={{ 
-              fontWeight: 700,
-              background: `linear-gradient(120deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              mb: 1
-            }}
-          >
-            仓储机器人管理系统
-          </Typography>
-          <Typography 
-            variant="h6" 
-            component="h2" 
-            align="center" 
-            color="text.secondary"
-            gutterBottom
-            sx={{ mb: 4 }}
-          >
-            高效、智能的仓储自动化管理平台
-          </Typography>
-        </motion.div>
+          仓储机器人管理系统
+        </Typography>
+        <Typography 
+          variant="h6" 
+          component="h2" 
+          align="center" 
+          color="text.secondary"
+          gutterBottom
+          sx={{ mb: 4 }}
+        >
+          高效、智能的仓储自动化管理平台
+        </Typography>
 
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-        >
-          <Grid container spacing={3}>
-            {navItems.map((item, index) => (
-              <Grid key={index} sx={{ gridColumn: { xs: 'span 12', sm: 'span 6', md: 'span 3' } }}>
-                <NavCard {...item} />
-              </Grid>
-            ))}
-          </Grid>
-        </motion.div>
+        <Grid container spacing={3}>
+          {navItems.map((item, index) => (
+            <Grid sx={{ gridColumn: { xs: 'span 12', sm: 'span 6', md: 'span 3' } }} key={index}>
+              <Paper
+                component={Link}
+                to={item.to}
+                sx={{
+                  p: 3,
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  textAlign: 'center',
+                  borderRadius: 2,
+                  textDecoration: 'none',
+                  color: 'inherit',
+                  transition: 'transform 0.3s, box-shadow 0.3s',
+                  '&:hover': {
+                    transform: 'translateY(-5px)',
+                    boxShadow: 3,
+                  },
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 60,
+                    height: 60,
+                    borderRadius: '50%',
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    bgcolor: `${item.color}15`,
+                    color: item.color,
+                    mb: 2,
+                  }}
+                >
+                  {item.icon}
+                </Box>
+                <Typography variant="h6" gutterBottom>
+                  {item.title}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {item.description}
+                </Typography>
+              </Paper>
+            </Grid>
+          ))}
+        </Grid>
       </Box>
       
       <Box component={Paper} sx={{ p: 3, borderRadius: 2, mt: 3 }}>
