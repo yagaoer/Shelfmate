@@ -7,4 +7,4 @@ maps_path = os.path.join(workspace_path, "maps")
 
 
 # 全局变量控制
-SIM_MODE = "false"  # 全局变量控制sim模式
+SIM_MODE = "true"  # 全局变量控制sim模式

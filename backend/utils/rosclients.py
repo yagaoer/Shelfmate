@@ -3,6 +3,9 @@ import multiprocessing
 import subprocess
 import os
 from . import commands
+from .commands import command_map
+import json
+from django.http import JsonResponse
 
 class ROSClient:
     def __init__(self):
@@ -120,3 +123,52 @@ class ROSClient:
             print("STDERR:")
             print(stderr.decode().strip() or "(no stderr)")
             return False
+
+ros_client = ROSClient()
+# ==== 统一接口处理器 ====
+
+def ros_command_handler(request, action):
+    """统一的 ROS 控制命令处理接口"""
+    ros_ready = ensure_ros_ready()
+    if ros_ready:
+        return ros_ready
+
+    data = get_json_data(request)
+    if data is None:
+        return safe_json_response(400, '无效的 JSON 格式')
+
+    conf = command_map.get(action)
+    if not conf:
+        return safe_json_response(404, f'未知操作类型：{action}')
+
+    if not data.get(conf['flag']):
+        return safe_json_response(410, f"未收到 {conf['flag']} 控制指令")
+
+    print(f"➡ 正在执行 ROS 指令: {conf['cmd']}")
+    success = ros_client.start_command(conf['cmd'])
+    if success:
+        return safe_json_response(200, conf['msg_success'])
+    else:
+        return safe_json_response(500, conf['msg_fail'])
+
+
+# ==== 通用辅助函数 ====
+
+def get_json_data(request):
+    try:
+        if request.content_type == 'application/json':
+            return json.loads(request.body)
+        return request.POST
+    except json.JSONDecodeError:
+        return None
+
+def safe_json_response(status, message, extra=None):
+    res = {'status': status, 'message': message}
+    if extra:
+        res.update(extra)
+    return JsonResponse(res)
+
+def ensure_ros_ready():
+    if not ros_client.init_ros_environment():
+        return safe_json_response(500, 'ROS 环境初始化失败')
+    return None
