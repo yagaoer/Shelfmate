@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import MapIcon from '@mui/icons-material/Map';
 import ExploreIcon from '@mui/icons-material/Explore';
 import MiscellaneousServicesIcon from '@mui/icons-material/MiscellaneousServices';
+import PanToolIcon from '@mui/icons-material/PanTool';
 import BookmarkIcon from '@mui/icons-material/Bookmark';
 
 const HomePage: React.FC = () => {
@@ -17,6 +18,13 @@ const HomePage: React.FC = () => {
       description: '启动机器人并生成新地图，实时预览建图进度',
       to: '/mapping',
       color: theme.palette.primary.main,
+    },
+    {
+      title: '抓取界面',
+      icon: <PanToolIcon />,
+      description: '控制机器人执行抓取操作和物品处理',
+      to: '/grapping',
+      color: '#4caf50',
     },
     {
       title: '地图界面',
@@ -78,7 +86,7 @@ const HomePage: React.FC = () => {
 
         <Grid container spacing={3}>
           {navItems.map((item, index) => (
-            <Grid sx={{ gridColumn: { xs: 'span 12', sm: 'span 6', md: 'span 3' } }} key={index}>
+            <Grid sx={{ gridColumn: { xs: 'span 12', sm: 'span 6', md: 'span 4' } }} key={index}>
               <Paper
                 component={Link}
                 to={item.to}
@@ -128,7 +136,7 @@ const HomePage: React.FC = () => {
       
       <Box component={Paper} sx={{ p: 3, borderRadius: 2, mt: 3 }}>
         <Typography variant="body2" color="text.secondary" align="center">
-          本系统实现了机器人控制、地图生成和管理等功能，为仓储物流提供智能化解决方案。
+          本系统实现了机器人控制、地图生成和管理、物品抓取等功能，为仓储物流提供智能化解决方案。
           <br />
           使用现代化的前端技术和响应式设计，确保在各种设备上都能提供良好的用户体验。
         </Typography>

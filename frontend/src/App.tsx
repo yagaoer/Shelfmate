@@ -7,6 +7,7 @@ import theme from './theme';
 import Layout from './layouts/Layout';
 import HomePage from './pages/HomePage';
 import MappingPage from './pages/MappingPage';
+import GrappingPage from './pages/GrappingPage';
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/mapping" element={<MappingPage />} />
+              <Route path="/grapping" element={<GrappingPage />} />
             </Routes>
           </Layout>
         </Router>

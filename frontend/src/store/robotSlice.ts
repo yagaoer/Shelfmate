@@ -6,6 +6,8 @@ import axios from 'axios';
 interface RobotState {
   isSimulationRunning: boolean;
   isMappingRunning: boolean;
+  isGrappingInitialized: boolean;
+  isGrappingRunning: boolean;
   status: 'idle' | 'loading' | 'success' | 'error';
   error: string | null;
   lastAction: string | null;
@@ -15,12 +17,14 @@ interface RobotState {
 const initialState: RobotState = {
   isSimulationRunning: false,
   isMappingRunning: false,
+  isGrappingInitialized: false,
+  isGrappingRunning: false,
   status: 'idle',
   error: null,
   lastAction: null,
 };
 
-// 异步action
+// 异步action - 建图相关
 export const startSimulation = createAsyncThunk(
   'robot/startSimulation',
   async (_, { rejectWithValue }) => {
@@ -60,6 +64,32 @@ export const saveMapping = createAsyncThunk(
   }
 );
 
+export const loadMapping = createAsyncThunk(
+  'robot/loadMapping',
+  async (mapName: string, { rejectWithValue }) => {
+    try {
+      const response = await RobotService.loadMapping(mapName);
+      return response;
+    } catch (error) {
+      const err = error as any;
+      return rejectWithValue(err.response?.data || '加载地图失败');
+    }
+  }
+);
+
+export const unloadMapping = createAsyncThunk(
+  'robot/unloadMapping',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await RobotService.unloadMapping();
+      return response;
+    } catch (error) {
+      const err = error as any;
+      return rejectWithValue(err.response?.data || '卸载地图失败');
+    }
+  }
+);
+
 export const stopSimulation = createAsyncThunk(
   'robot/stopSimulation',
   async (_, { rejectWithValue }) => {
@@ -82,6 +112,33 @@ export const stopAndSaveMapping = createAsyncThunk(
     } catch (error) {
       const err = error as any;
       return rejectWithValue(err.response?.data || '停止建图并保存失败');
+    }
+  }
+);
+
+// 异步action - 抓取相关
+export const initGrapping = createAsyncThunk(
+  'robot/initGrapping',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await RobotService.initGrapping();
+      return response;
+    } catch (error) {
+      const err = error as any;
+      return rejectWithValue(err.response?.data || '初始化抓取系统失败');
+    }
+  }
+);
+
+export const startGrapping = createAsyncThunk(
+  'robot/startGrapping',
+  async (targetPosition: { x: number, y: number, z: number }, { rejectWithValue }) => {
+    try {
+      const response = await RobotService.startGrapping(targetPosition);
+      return response;
+    } catch (error) {
+      const err = error as any;
+      return rejectWithValue(err.response?.data || '开始抓取失败');
     }
   }
 );
@@ -138,6 +195,32 @@ const robotSlice = createSlice({
         state.status = 'error';
         state.error = action.payload as string;
       })
+      // 加载地图
+      .addCase(loadMapping.pending, (state) => {
+        state.status = 'loading';
+        state.lastAction = '加载地图';
+      })
+      .addCase(loadMapping.fulfilled, (state) => {
+        state.status = 'success';
+        state.error = null;
+      })
+      .addCase(loadMapping.rejected, (state, action) => {
+        state.status = 'error';
+        state.error = action.payload as string;
+      })
+      // 卸载地图
+      .addCase(unloadMapping.pending, (state) => {
+        state.status = 'loading';
+        state.lastAction = '卸载地图';
+      })
+      .addCase(unloadMapping.fulfilled, (state) => {
+        state.status = 'success';
+        state.error = null;
+      })
+      .addCase(unloadMapping.rejected, (state, action) => {
+        state.status = 'error';
+        state.error = action.payload as string;
+      })
       // 停止仿真
       .addCase(stopSimulation.pending, (state) => {
         state.status = 'loading';
@@ -164,6 +247,34 @@ const robotSlice = createSlice({
         state.error = null;
       })
       .addCase(stopAndSaveMapping.rejected, (state, action) => {
+        state.status = 'error';
+        state.error = action.payload as string;
+      })
+      // 初始化抓取系统
+      .addCase(initGrapping.pending, (state) => {
+        state.status = 'loading';
+        state.lastAction = '初始化抓取系统';
+      })
+      .addCase(initGrapping.fulfilled, (state) => {
+        state.status = 'success';
+        state.isGrappingInitialized = true;
+        state.error = null;
+      })
+      .addCase(initGrapping.rejected, (state, action) => {
+        state.status = 'error';
+        state.error = action.payload as string;
+      })
+      // 开始抓取任务
+      .addCase(startGrapping.pending, (state) => {
+        state.status = 'loading';
+        state.lastAction = '开始抓取任务';
+      })
+      .addCase(startGrapping.fulfilled, (state) => {
+        state.status = 'success';
+        state.isGrappingRunning = true;
+        state.error = null;
+      })
+      .addCase(startGrapping.rejected, (state, action) => {
         state.status = 'error';
         state.error = action.payload as string;
       });
