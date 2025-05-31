@@ -124,6 +124,44 @@ class ROSClient:
             print(stderr.decode().strip() or "(no stderr)")
             return False
 
+    def get_robot_position(self):
+        """获取机器人当前位置和朝向"""
+        try:
+            process = subprocess.Popen(
+                commands.GET_ROBOT_POSITION,
+                shell=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE
+            )
+            stdout, stderr = process.communicate()
+            
+            if process.returncode == 0:
+                # 解析ROS消息格式
+                lines = stdout.decode().split('\n')
+                position = {}
+                orientation = {}
+                for i, line in enumerate(lines):
+                    if 'position:' in line:
+                        # 提取x, y, z坐标
+                        x = float(lines[i + 1].split(':')[1].strip())
+                        y = float(lines[i + 2].split(':')[1].strip())
+                        z = float(lines[i + 3].split(':')[1].strip())
+                        position = {'x': x, 'y': y, 'z': z}
+                    if 'orientation:' in line:
+                        # 提取四元数x, y, z, w
+                        ox = float(lines[i + 1].split(':')[1].strip())
+                        oy = float(lines[i + 2].split(':')[1].strip())
+                        oz = float(lines[i + 3].split(':')[1].strip())
+                        # ow = float(lines[i + 4].split(':')[1].strip())
+                        orientation = {'x': ox, 'y': oy, 'z': oz}
+                result = {'position': position, 'orientation': orientation}
+                # print('robot pose:', result)
+                return result
+            return None
+        except Exception as e:
+            print(f"Error getting robot position: {e}")
+            return None
+
 ros_client = ROSClient()
 # ==== 统一接口处理器 ====
 

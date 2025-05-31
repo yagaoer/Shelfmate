@@ -20,4 +20,5 @@ from django.urls import path, include
 urlpatterns = [
     path('api/mapping/', include('mapping.urls')),
     path('api/grapping/', include('grapping.urls')),
+    path('api/navigate/', include('navigate.urls')),
 ]

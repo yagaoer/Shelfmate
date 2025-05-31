@@ -1,10 +1,10 @@
 import os
 
-workspace_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../catkin_ws"))
+workspace_path = os.path.abspath(os.path.join(os.path.dirname(__file__), os.path.expanduser("~/shelfmate-ros")))
 
 setup_path = os.path.join(workspace_path, "devel", "setup.bash")
 maps_path = os.path.join(workspace_path, "maps")
-
+waypoints_path = os.path.join(workspace_path, "src", "shelfmate", "maps", "waypoints.xml")
 
 # 全局变量控制
 SIM_MODE = "true"  # 全局变量控制sim模式

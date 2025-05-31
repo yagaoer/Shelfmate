@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     # new apps
     'mapping',
     'grapping',
+    'navigate',
 ]
 
 MIDDLEWARE = [

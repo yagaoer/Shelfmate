@@ -17,6 +17,10 @@ UNLOAD_MAP              = "rostopic pub -1 /sm/mapping/cmd std_msgs/String \"{da
 INIT_GRAPPING           = f"{START_BASIC_MAPPING} && sleep 2 &&{KILL_RVIZ} && sleep 2 && {LOAD_MAP}"
 START_GRAPPING          = "rostopic pub -1 /sm/pickup/cmd std_msgs/String \"{data: 'run'}\""
 
+GET_ROBOT_POSITION = "rostopic echo -n1 /odom"
+ADD_WAYPOINT = "rostopic pub -1 /waypoint_manager/add std_msgs/String"
+GET_WAYPOINTS = "rostopic echo -n1 /waypoint_manager/list"
+
 command_map = {
     'start_simulation': {
         'flag': 'start',
