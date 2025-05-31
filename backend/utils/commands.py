@@ -21,6 +21,8 @@ GET_ROBOT_POSITION = "rostopic echo -n1 /odom"
 ADD_WAYPOINT = "rostopic pub -1 /waypoint_manager/add std_msgs/String"
 GET_WAYPOINTS = "rostopic echo -n1 /waypoint_manager/list"
 
+NAVIGATE_TO_WAYPOINT = 'rostopic pub -1 /sm/nav/cmd std_msgs/String "{{data: \'wp {name}\'}}"'
+
 command_map = {
     'start_simulation': {
         'flag': 'start',

@@ -10,6 +10,8 @@ from utils.rosclients import (
     safe_json_response,
     ensure_ros_ready,
 )
+from utils import paths, commands
+import subprocess
 
 # 存储航点的列表
 waypoints = []
@@ -73,8 +75,8 @@ def save_waypoints(request):
         return safe_json_response(400, '未收到保存指令')
 
     try:
-        os.makedirs('waypoints', exist_ok=True)
-        file_path = os.path.join('waypoints', 'waypoints.xml')
+        # os.makedirs('waypoints', exist_ok=True)
+        file_path = paths.waypoints_path
         tree = waypoints_to_xml(waypoints)
         tree.write(file_path, encoding='utf-8', xml_declaration=True)
         return safe_json_response(200, '航点XML保存成功')
@@ -110,6 +112,44 @@ def parse_waypoints_xml(xml_path):
 @require_http_methods(["GET"])
 def get_waypoints(request):
     """从XML文件读取航点并返回JSON"""
-    xml_path = os.path.join('waypoints', 'waypoints.xml')
+    xml_path = paths.waypoints_path
     waypoints = parse_waypoints_xml(xml_path)
-    return safe_json_response(200, '从XML获取航点成功', {'waypoints': waypoints}) 
+    return safe_json_response(200, '从XML获取航点成功', {'waypoints': waypoints})
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def goto_waypoint(request):
+    """前端发送航点名，检查存在性并导航到该点"""
+    data = get_json_data(request)
+    if data is None or 'name' not in data:
+        return safe_json_response(400, '缺少航点名')
+    wp_name = data['name']
+    # 检查航点文件是否存在
+    xml_path = paths.waypoints_path
+    if not os.path.exists(xml_path):
+        return safe_json_response(404, f'航点文件 {xml_path} 不存在')
+    waypoints = parse_waypoints_xml(xml_path)
+    found = any(wp['name'] == wp_name for wp in waypoints)
+    if not found:
+        return safe_json_response(404, f'航点 {wp_name} 不存在')
+    # 发布ROS指令
+    try:
+        print(f"navigating to {wp_name}")
+        cmd = commands.NAVIGATE_TO_WAYPOINT.format(name=wp_name)
+        subprocess.run(cmd, shell=True, check=True)
+        return safe_json_response(200, f'已发送导航到 {wp_name} 的指令')
+    except Exception as e:
+        return safe_json_response(500, f'导航指令发送失败: {str(e)}')
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def stop_robot(request):
+    """停止机器人移动"""
+    try:
+        cmd = 'rostopic pub -1 /sm/nav/cmd std_msgs/String "data: \'stop\'"'
+        subprocess.run(cmd, shell=True, check=True)
+        return safe_json_response(200, '已发送停止指令')
+    except Exception as e:
+        return safe_json_response(500, f'停止指令发送失败: {str(e)}')
+
+

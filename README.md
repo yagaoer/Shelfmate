@@ -52,7 +52,7 @@
 
 ------
 
-## 3. Navigate 航点管理接口
+## 3. Navigate 航点管理与导航接口
 
 ### 3.1 添加航点
 
@@ -87,7 +87,7 @@
   ```json
   { "save": true }
   ```
-- **说明**：将所有航点保存为`waypoints/waypoints.xml`，格式与Waterplus一致。
+- **说明**：将所有航点保存为`waypoints.xml`，格式与Waterplus一致。
 
 - **响应体**：
   ```json
@@ -121,13 +121,62 @@
 
 ------
 
+### 3.4 导航到指定航点
+
+- **URL**：`/api/navigate/goto_waypoint`
+- **方法**：POST
+- **请求体**：
+  ```json
+  { "name": "waypoint1" }
+  ```
+- **说明**：检查waypoints.xml中是否存在该航点，存在则发布导航指令到ROS。
+- **响应体**（成功）：
+  ```json
+  {
+    "status": 200,
+    "message": "已发送导航到 waypoint1 的指令"
+  }
+  ```
+- **响应体**（航点不存在）：
+  ```json
+  {
+    "status": 404,
+    "message": "航点 waypoint1 不存在"
+  }
+  ```
+- **响应体**（航点文件不存在）：
+  ```json
+  {
+    "status": 404,
+    "message": "航点文件 .../waypoints.xml 不存在"
+  }
+  ```
+
+------
+
+### 3.5 停止机器人移动（可选）
+
+- **URL**：`/api/navigate/stop_robot`
+- **方法**：POST
+- **说明**：向 `/sm/nav/cmd` 发布 `data: 'stop'`，让机器人立即停止移动。
+- **响应体**（成功）：
+  ```json
+  {
+    "status": 200,
+    "message": "已发送停止指令"
+  }
+  ```
+- **说明**：该接口已实现但默认未被前端调用，如需启用请联系开发者。
+
+------
+
 ## 4. 公共返回状态码
 
 | 状态码 | 含义                         |
 | ------ | ---------------------------- |
 | 200    | 操作成功                     |
 | 400    | 请求体格式错误（非 JSON）    |
-| 404    | 无效的 action 类型           |
+| 404    | 无效的 action 类型/航点不存在|
 | 410    | 控制指令参数缺失             |
 | 500    | ROS 初始化失败或命令执行失败 |
 | 402    | 地图保存失败                 |
@@ -138,5 +187,5 @@
 ## 5. 其它说明
 
 - 所有接口均为RESTful风格，推荐使用`Content-Type: application/json`。
-- 航点的保存和读取均以`waypoints/waypoints.xml`为准，JSON格式仅用于前后端交互。
+- 航点的保存和读取均以`waypoints.xml`为准，JSON格式仅用于前后端交互。
 - 若需扩展接口或调整参数，请参考各app下的`urls.py`和`views_*.py`源码。
