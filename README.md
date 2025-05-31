@@ -1,4 +1,4 @@
-# 📘 SE 项目 API 文档（完整）
+# 📘 SE 项目 API 文档（自动同步后端代码）
 
 > **项目目录结构**
 >
@@ -6,196 +6,122 @@
 > - 子应用：
 >   - `mapping`：负责仿真与建图控制
 >   - `grapping`：负责抓取控制
+>   - `navigate`：负责导航与航点管理
 > - 接口前缀：
 >   - Mapping：`/api/mapping/`
 >   - Grapping：`/api/grapping/`
+>   - Navigate：`/api/navigate/`
 
 ------
 
-## 📂 一、Simulation & Mapping 控制接口
+## 1. Mapping 仿真与建图控制接口
 
-所有 Mapping 接口均 **POST**，请求与返回均使用 JSON，且要求：
+所有接口均为 **POST**，请求体为JSON，响应体为JSON。
 
+| 接口名                | URL                                | 请求体示例                | 说明                     |
+|----------------------|------------------------------------|--------------------------|--------------------------|
+| 启动仿真             | /api/mapping/start_simulation      | `{ "start": true }`      | 启动仿真                 |
+| 停止仿真             | /api/mapping/stop_simulation       | `{ "quit": true }`       | 停止仿真                 |
+| 开始建图             | /api/mapping/start_mapping         | `{ "run": true }`        | 启动建图                 |
+| 保存地图             | /api/mapping/save_mapping          | `{ "save": true }`       | 保存地图                 |
+| 加载地图             | /api/mapping/load_mapping          | `{ "load": true }`       | 加载地图                 |
+| 卸载地图             | /api/mapping/unload_mapping        | `{ "unload": true }`     | 卸载地图                 |
+| 停止并保存建图       | /api/mapping/stop_and_save_mapping | `{ "stop": true, "process_id": 12345 }` | 停止建图并保存地图 |
+
+**响应示例**（成功）：
 ```json
-Content-Type: application/json
+{
+  "status": 200,
+  "message": "操作成功"
+}
 ```
+**失败时**会有不同的`status`和`message`，如400/404/410/500等。
 
-### 1. 启动仿真 (start_simulation)
+------
 
-- **URL**：`/api/mapping/start_simulation`
+## 2. Grapping 抓取控制接口
 
+所有接口均为 **POST**，请求体为JSON，响应体为JSON。
+
+| 接口名      | URL                          | 请求体示例         | 说明         |
+|-------------|------------------------------|--------------------|--------------|
+| 初始化抓取  | /api/grapping/init_grapping  | `{ "init": true }` | 初始化抓取   |
+| 启动抓取    | /api/grapping/start_grapping | `{ "run": true }`  | 启动抓取任务 |
+
+**响应示例**同上。
+
+------
+
+## 3. Navigate 航点管理接口
+
+### 3.1 添加航点
+
+- **URL**：`/api/navigate/add_waypoint`
+- **方法**：POST
 - **请求体**：
-
   ```json
-  { "start": true }
+  { "name": "waypoint1" }
   ```
-  
-- **说明**：依次执行 `prereq.launch` → 等待 1s → `run.launch`。
+  （name可选，若不填则自动命名）
 
-- **成功响应**：
-
+- **响应体**：
   ```json
-  HTTP/1.1 200 OK
   {
     "status": 200,
-    "message": "仿真启动成功"
+    "message": "航点添加成功",
+    "waypoint": {
+      "name": "waypoint1",
+      "position": { "x": ..., "y": ..., "z": ... },
+      "orientation": { "x": ..., "y": ..., "z": ..., "w": ... }
+    }
   }
   ```
 
 ------
 
-### 2. 停止仿真 (stop_simulation)
+### 3.2 保存所有航点（XML）
 
-- **URL**：`/api/mapping/stop_simulation`
-
+- **URL**：`/api/navigate/save_waypoints`
+- **方法**：POST
 - **请求体**：
-
-  ```json
-  { "quit": true }
-  ```
-  
-- **说明**：发布 ROS 指令 `data:'quit'`，让所有节点退出。
-
-- **成功响应**：
-
-  ```json
-  HTTP/1.1 200 OK
-  {
-    "status": 200,
-    "message": "已成功发送 quit 指令，仿真终止中"
-  }
-  ```
-
-------
-
-## 🗺️ 建图控制接口
-
-### 3. 开始建图 (start_mapping)
-
-- **URL**：`/api/mapping/start_mapping`
-
-- **请求体**：
-
-  ```json
-  { "run": true }
-  ```
-  
-- **说明**：发布 `/sm/mapping/cmd {data:'run'}`。
-
-- **成功响应**：
-
-  ```json
-  HTTP/1.1 200 OK
-  {
-    "status": 200,
-    "message": "建图命令发送成功"
-  }
-  ```
-
-------
-
-### 4. 保存地图 (save_mapping)
-
-- **URL**：`/api/mapping/save_mapping`
-
-- **请求体**：
-
   ```json
   { "save": true }
   ```
-  
-- **说明**：触发 ROS map_saver 保存当前地图。
+- **说明**：将所有航点保存为`waypoints/waypoints.xml`，格式与Waterplus一致。
 
-- **成功响应**：
-
+- **响应体**：
   ```json
-  HTTP/1.1 200 OK
   {
     "status": 200,
-    "message": "地图保存命令发送成功"
+    "message": "航点XML保存成功"
   }
   ```
 
 ------
 
-### 5. 加载地图 (load_mapping)
+### 3.3 获取所有航点（从XML读取，返回JSON）
 
-- **URL**：`/api/mapping/load_mapping`
-
-- **请求体**：
-
+- **URL**：`/api/navigate/get_waypoints`
+- **方法**：GET
+- **响应体**：
   ```json
-  { "load": true }
-  ```
-  
-- **说明**：发布 `/sm/mapping/cmd {data:'load'}`。
-
-- **成功响应**：
-
-  ```json
-  HTTP/1.1 200 OK
   {
     "status": 200,
-    "message": "地图加载命令发送成功"
+    "message": "从XML获取航点成功",
+    "waypoints": [
+      {
+        "name": "start",
+        "position": { "x": 1.0, "y": 2.0, "z": 0.0 },
+        "orientation": { "x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0 }
+      },
+      ...
+    ]
   }
   ```
 
 ------
 
-### 6. 卸载地图 (unload_mapping)
-
-- **URL**：`/api/mapping/unload_mapping`
-
-- **请求体**：
-
-  ```json
-  { "unload": true }
-  ```
-  
-- **说明**：发布 `/sm/mapping/cmd {data:'unload'}`。
-
-- **成功响应**：
-
-  ```json
-  HTTP/1.1 200 OK
-  {
-    "status": 200,
-    "message": "地图卸载命令发送成功"
-  }
-  ```
-
-------
-
-## 🔚 组合操作接口
-
-### 7. 停止并保存建图 (stop_and_save_mapping)
-
-- **URL**：`/api/mapping/stop_and_save_mapping`
-
-- **请求体**：
-
-  ```json
-  {
-    "stop": true,
-    "process_id": 12345
-  }
-  ```
-
-- **说明**：先关闭建图节点、保存地图，再退出 RViz。
-
-- **成功响应**：
-
-  ```json
-  HTTP/1.1 200 OK
-  {
-    "status": 200,
-    "message": "地图已保存，Rviz 成功关闭"
-  }
-  ```
-
-------
-
-## 📌 公共返回状态码
+## 4. 公共返回状态码
 
 | 状态码 | 含义                         |
 | ------ | ---------------------------- |
@@ -207,93 +133,10 @@ Content-Type: application/json
 | 402    | 地图保存失败                 |
 | 403    | 地图保存成功但关闭 RViz 失败 |
 
-
-
 ------
 
-## 🚀 二、Grapping 控制接口
+## 5. 其它说明
 
-同样所有 Grapping 接口均 **POST**，并要求 `Content-Type: application/json`。
-
-### 1. 初始化抓取 (init_grapping)
-
-- **URL**：`/api/grapping/init_grapping`
-
-- **请求体**：
-
-  ```json
-  { "init": true }
-  ```
-
-- **说明**：发布 `/sm/grapping/cmd {data:'run'}`，并加载相关资源。
-
-- **成功响应**：
-
-  ```json
-  HTTP/1.1 200 OK
-  {
-    "status": 200,
-    "message": "抓取初始化成功"
-  }
-  ```
-
-------
-
-### 2. 启动抓取 (start_grapping)
-
-- **URL**：`/api/grapping/start_grapping`
-
-- **请求体**：
-
-  ```json
-  { "run": true }
-  ```
-  
-- **说明**：发布 `/sm/grapping/cmd {data:'run'}`，启动抓取任务。
-
-- **成功响应**：
-
-  ```json
-  HTTP/1.1 200 OK
-  {
-    "status": 200,
-    "message": "抓取命令发送成功"
-  }
-  ```
-
-------
-
-## 🔄 三、使用示例
-
-### Mapping 示例
-
-```bash
-# 启动仿真
-curl -X POST http://<host>/api/mapping/start_simulation \
-     -H "Content-Type: application/json" \
-     -d '{"start": true}'
-
-# 开始建图
-curl -X POST http://<host>/api/mapping/start_mapping \
-     -H "Content-Type: application/json" \
-     -d '{"run": true}'
-
-# 保存地图
-curl -X POST http://<host>/api/mapping/save_mapping \
-     -H "Content-Type: application/json" \
-     -d '{"save": true}'
-```
-
-### Grapping 示例
-
-```bash
-# 初始化抓取
-curl -X POST http://<host>/api/grapping/init_grapping \
-     -H "Content-Type: application/json" \
-     -d '{"init": true}'
-
-# 启动抓取
-curl -X POST http://<host>/api/grapping/start_grapping \
-     -H "Content-Type: application/json" \
-     -d '{"run": true}'
-```
+- 所有接口均为RESTful风格，推荐使用`Content-Type: application/json`。
+- 航点的保存和读取均以`waypoints/waypoints.xml`为准，JSON格式仅用于前后端交互。
+- 若需扩展接口或调整参数，请参考各app下的`urls.py`和`views_*.py`源码。
