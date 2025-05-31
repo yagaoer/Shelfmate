@@ -8,4 +8,6 @@ urlpatterns = [
     path('get_waypoints', views_waypoint.get_waypoints),   # 获取所有航点
     path('goto_waypoint', views_waypoint.goto_waypoint),   # 导航到指定航点
     path('stop_robot', views_waypoint.stop_robot),         # 停止机器人移动(not used now)
+    
+    path('import_waypoints', views_waypoint.import_waypoints), # 导入已有航点到内存
 ]

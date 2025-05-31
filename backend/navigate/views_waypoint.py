@@ -33,9 +33,21 @@ def add_waypoint(request):
     if not pose:
         return safe_json_response(500, '无法获取机器人位置')
 
+    # 判断前端是否传递了非空name
+    name = data.get('name')
+    if name and str(name).strip():
+        waypoint_name = str(name).strip()
+    else:
+        waypoint_name = f'waypoint_{len(waypoints) + 1}'
+
+    # 只与内存waypoints列表做重名校验
+    existing_names = set(wp['name'] for wp in waypoints)
+    if waypoint_name in existing_names:
+        return safe_json_response(400, f'航点名 "{waypoint_name}" 已存在，请更换名称')
+
     # 创建新的航点，分离 position 和 orientation
     waypoint = {
-        'name': data.get('name', f'waypoint_{len(waypoints) + 1}'),
+        'name': waypoint_name,
         'position': pose['position'],
         'orientation': pose['orientation']
     }
@@ -151,5 +163,18 @@ def stop_robot(request):
         return safe_json_response(200, '已发送停止指令')
     except Exception as e:
         return safe_json_response(500, f'停止指令发送失败: {str(e)}')
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def import_waypoints(request):
+    """导入已有的航点XML文件到内存waypoints列表"""
+    from utils import paths
+    xml_path = paths.waypoints_path
+    if not os.path.exists(xml_path):
+        return safe_json_response(404, f'航点文件 {xml_path} 不存在')
+    xml_wps = parse_waypoints_xml(xml_path)
+    waypoints.clear()
+    waypoints.extend(xml_wps)
+    return safe_json_response(200, f'已导入 {len(xml_wps)} 个航点', {'waypoints': waypoints})
 
 
