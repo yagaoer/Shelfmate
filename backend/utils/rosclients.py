@@ -2,6 +2,8 @@ from concurrent.futures import ProcessPoolExecutor
 import multiprocessing
 import subprocess
 import os
+# import commands
+# from commands import command_map
 from . import commands
 from .commands import command_map
 import json
@@ -56,33 +58,32 @@ class ROSClient:
             self.active_processes.pop(process_id)
 
     def init_ros_environment(self):
-        """初始化ROS环境"""
-        def run_setup():
-            env = os.environ.copy()
-            env['DISPLAY'] = ':0'  # 强制设置显示环境变量
-            process = subprocess.Popen(
-                commands.SETUP_ROS_ENVS, 
-                shell=True, 
-                executable="/bin/bash", 
-                stdout=subprocess.PIPE, 
-                stderr=subprocess.PIPE,
-                env=env  # 使用自定义环境
-            )
-            stdout, stderr = process.communicate()
-            if process.returncode == 0:
+        """初始化ROS环境, 并将环境变量导入当前进程"""
+        def get_ros_env():
+            # 用 bash 启动子进程，source ROS setup，然后打印所有环境变量
+            command = "bash -c 'source ~/shelfmate-ros/devel/setup.bash && env'"
+            process = subprocess.Popen(command, stdout=subprocess.PIPE, shell=True, executable="/bin/bash")
+            env_vars = {}
+            for line in process.stdout:
+                key, _, value = line.decode().partition("=")
+                env_vars[key] = value.strip()
+            process.communicate()
+            return env_vars if process.returncode == 0 else None
+
+        fail_time = 0
+        while True:
+            ros_env = get_ros_env()
+            if ros_env:
+                # 更新当前进程的环境变量
+                os.environ.update(ros_env)
+                os.environ['DISPLAY'] = ':0'  # 强制设置显示环境变量
                 print("ROS environment initialized successfully.")
-                print(stdout.decode())  # 打印标准输出
                 return True
             else:
-                print(f"Error initializing ROS environment: {stderr.decode()}")
-                return False
-        fail_time = 0
-        while not run_setup():
-            fail_time += 1
-            print(f"Time {fail_time}: Failed to run setup, retrying...")
-            if fail_time >= 5:
-                return False
-        return True
+                fail_time += 1
+                print(f"Time {fail_time}: Failed to run setup, retrying...")
+                if fail_time >= 5:
+                    return False
 
     def start_command(self, command):
         try:
@@ -210,3 +211,12 @@ def ensure_ros_ready():
     if not ros_client.init_ros_environment():
         return safe_json_response(500, 'ROS 环境初始化失败')
     return None
+
+
+if __name__ == "__main__":
+    client = ROSClient()
+    success = client.init_ros_environment()
+    print("Init success:", success)
+    # 检查环境变量是否已经生效
+    print("ROS_PACKAGE_PATH:", os.environ.get("ROS_PACKAGE_PATH"))
+    print("DISPLAY:", os.environ.get("DISPLAY"))

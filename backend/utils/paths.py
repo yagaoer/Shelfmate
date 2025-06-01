@@ -8,3 +8,7 @@ waypoints_path = os.path.join(workspace_path, "src", "shelfmate", "maps", "waypo
 
 # 全局变量控制
 SIM_MODE = "true"  # 全局变量控制sim模式
+
+
+if __name__ == "__main__":
+    print(setup_path)
