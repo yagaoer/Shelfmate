@@ -17,6 +17,22 @@ export interface ApiResponse {
   extra?: any;
 }
 
+// 航点类型
+export interface Waypoint {
+  name: string;
+  position: {
+    x: number;
+    y: number;
+    z: number;
+  };
+  orientation: {
+    x: number;
+    y: number;
+    z: number;
+    w: number;
+  };
+}
+
 // API服务类
 export const RobotService = {
   // 映射(Mapping)相关API
@@ -72,6 +88,43 @@ export const RobotService = {
       start: true,
       target_position: targetPosition 
     });
+    return response.data;
+  },
+
+  // 导航(Navigate)相关API
+  addWaypoint: async (name?: string): Promise<ApiResponse> => {
+    const response = await api.post<ApiResponse>('/navigate/add_waypoint', { 
+      name: name 
+    });
+    return response.data;
+  },
+
+  saveWaypoints: async (): Promise<ApiResponse> => {
+    const response = await api.post<ApiResponse>('/navigate/save_waypoints', { 
+      save: true 
+    });
+    return response.data;
+  },
+
+  getWaypoints: async (): Promise<ApiResponse> => {
+    const response = await api.get<ApiResponse>('/navigate/get_waypoints');
+    return response.data;
+  },
+
+  gotoWaypoint: async (name: string): Promise<ApiResponse> => {
+    const response = await api.post<ApiResponse>('/navigate/goto_waypoint', { 
+      name: name 
+    });
+    return response.data;
+  },
+
+  stopRobot: async (): Promise<ApiResponse> => {
+    const response = await api.post<ApiResponse>('/navigate/stop_robot', {});
+    return response.data;
+  },
+
+  importWaypoints: async (): Promise<ApiResponse> => {
+    const response = await api.post<ApiResponse>('/navigate/import_waypoints', {});
     return response.data;
   }
 };

@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import RobotService from '../utils/api';
+import RobotService, { Waypoint } from '../utils/api';
 import axios from 'axios';
 
 // 定义状态接口
@@ -8,6 +8,8 @@ interface RobotState {
   isMappingRunning: boolean;
   isGrappingInitialized: boolean;
   isGrappingRunning: boolean;
+  waypoints: Waypoint[];
+  isNavigating: boolean;
   status: 'idle' | 'loading' | 'success' | 'error';
   error: string | null;
   lastAction: string | null;
@@ -19,6 +21,8 @@ const initialState: RobotState = {
   isMappingRunning: false,
   isGrappingInitialized: false,
   isGrappingRunning: false,
+  waypoints: [],
+  isNavigating: false,
   status: 'idle',
   error: null,
   lastAction: null,
@@ -139,6 +143,85 @@ export const startGrapping = createAsyncThunk(
     } catch (error) {
       const err = error as any;
       return rejectWithValue(err.response?.data || '开始抓取失败');
+    }
+  }
+);
+
+// 异步action - 导航相关
+export const addWaypoint = createAsyncThunk(
+  'robot/addWaypoint',
+  async (name: string | undefined, { rejectWithValue }) => {
+    try {
+      const response = await RobotService.addWaypoint(name);
+      return response;
+    } catch (error) {
+      const err = error as any;
+      return rejectWithValue(err.response?.data?.message || '添加航点失败');
+    }
+  }
+);
+
+export const saveWaypoints = createAsyncThunk(
+  'robot/saveWaypoints',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await RobotService.saveWaypoints();
+      return response;
+    } catch (error) {
+      const err = error as any;
+      return rejectWithValue(err.response?.data?.message || '保存航点失败');
+    }
+  }
+);
+
+export const getWaypoints = createAsyncThunk(
+  'robot/getWaypoints',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await RobotService.getWaypoints();
+      return response;
+    } catch (error) {
+      const err = error as any;
+      return rejectWithValue(err.response?.data?.message || '获取航点失败');
+    }
+  }
+);
+
+export const gotoWaypoint = createAsyncThunk(
+  'robot/gotoWaypoint',
+  async (name: string, { rejectWithValue }) => {
+    try {
+      const response = await RobotService.gotoWaypoint(name);
+      return { ...response, waypointName: name };
+    } catch (error) {
+      const err = error as any;
+      return rejectWithValue(err.response?.data?.message || '导航到航点失败');
+    }
+  }
+);
+
+export const stopRobot = createAsyncThunk(
+  'robot/stopRobot',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await RobotService.stopRobot();
+      return response;
+    } catch (error) {
+      const err = error as any;
+      return rejectWithValue(err.response?.data?.message || '停止机器人失败');
+    }
+  }
+);
+
+export const importWaypoints = createAsyncThunk(
+  'robot/importWaypoints',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await RobotService.importWaypoints();
+      return response;
+    } catch (error) {
+      const err = error as any;
+      return rejectWithValue(err.response?.data?.message || '导入航点失败');
     }
   }
 );
@@ -275,6 +358,96 @@ const robotSlice = createSlice({
         state.error = null;
       })
       .addCase(startGrapping.rejected, (state, action) => {
+        state.status = 'error';
+        state.error = action.payload as string;
+      })
+      // 添加航点
+      .addCase(addWaypoint.pending, (state) => {
+        state.status = 'loading';
+        state.lastAction = '添加航点';
+      })
+      .addCase(addWaypoint.fulfilled, (state, action) => {
+        state.status = 'success';
+        if (action.payload.extra?.waypoint) {
+          state.waypoints = [...state.waypoints, action.payload.extra.waypoint];
+        }
+        state.error = null;
+      })
+      .addCase(addWaypoint.rejected, (state, action) => {
+        state.status = 'error';
+        state.error = action.payload as string;
+      })
+      // 保存航点
+      .addCase(saveWaypoints.pending, (state) => {
+        state.status = 'loading';
+        state.lastAction = '保存航点';
+      })
+      .addCase(saveWaypoints.fulfilled, (state) => {
+        state.status = 'success';
+        state.error = null;
+      })
+      .addCase(saveWaypoints.rejected, (state, action) => {
+        state.status = 'error';
+        state.error = action.payload as string;
+      })
+      // 获取航点
+      .addCase(getWaypoints.pending, (state) => {
+        state.status = 'loading';
+        state.lastAction = '获取航点';
+      })
+      .addCase(getWaypoints.fulfilled, (state, action) => {
+        state.status = 'success';
+        if (action.payload.extra?.waypoints) {
+          state.waypoints = action.payload.extra.waypoints;
+        }
+        state.error = null;
+      })
+      .addCase(getWaypoints.rejected, (state, action) => {
+        state.status = 'error';
+        state.error = action.payload as string;
+      })
+      // 前往航点
+      .addCase(gotoWaypoint.pending, (state) => {
+        state.status = 'loading';
+        state.lastAction = '导航到航点';
+        state.isNavigating = true;
+      })
+      .addCase(gotoWaypoint.fulfilled, (state) => {
+        state.status = 'success';
+        state.error = null;
+      })
+      .addCase(gotoWaypoint.rejected, (state, action) => {
+        state.status = 'error';
+        state.error = action.payload as string;
+        state.isNavigating = false;
+      })
+      // 停止机器人
+      .addCase(stopRobot.pending, (state) => {
+        state.status = 'loading';
+        state.lastAction = '停止机器人';
+      })
+      .addCase(stopRobot.fulfilled, (state) => {
+        state.status = 'success';
+        state.isNavigating = false;
+        state.error = null;
+      })
+      .addCase(stopRobot.rejected, (state, action) => {
+        state.status = 'error';
+        state.error = action.payload as string;
+      })
+      // 导入航点
+      .addCase(importWaypoints.pending, (state) => {
+        state.status = 'loading';
+        state.lastAction = '导入航点';
+      })
+      .addCase(importWaypoints.fulfilled, (state, action) => {
+        state.status = 'success';
+        if (action.payload.extra?.waypoints) {
+          state.waypoints = action.payload.extra.waypoints;
+        }
+        state.error = null;
+      })
+      .addCase(importWaypoints.rejected, (state, action) => {
         state.status = 'error';
         state.error = action.payload as string;
       });

@@ -8,6 +8,7 @@ import Layout from './layouts/Layout';
 import HomePage from './pages/HomePage';
 import MappingPage from './pages/MappingPage';
 import GrappingPage from './pages/GrappingPage';
+import NavigatePage from './pages/NavigatePage';
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/mapping" element={<MappingPage />} />
               <Route path="/grapping" element={<GrappingPage />} />
+              <Route path="/navigate" element={<NavigatePage />} />
             </Routes>
           </Layout>
         </Router>
