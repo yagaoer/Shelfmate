@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'mapping',
     'grapping',
     'navigate',
+    'command_analyzer',
 ]
 
 MIDDLEWARE = [

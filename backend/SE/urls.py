@@ -18,7 +18,9 @@ from django.contrib import admin
 from django.urls import path, include
 
 urlpatterns = [
+    path('admin/', admin.site.urls),
     path('api/mapping/', include('mapping.urls')),
     path('api/grapping/', include('grapping.urls')),
     path('api/navigate/', include('navigate.urls')),
+    path('api/analyzer/', include('command_analyzer.urls')),
 ]
