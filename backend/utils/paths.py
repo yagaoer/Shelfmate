@@ -1,6 +1,6 @@
 import os
 
-workspace_path = os.path.abspath(os.path.join(os.path.dirname(__file__), os.path.expanduser("~/shelfmate-ros")))
+workspace_path = os.path.abspath(os.path.join(os.path.dirname(__file__), os.path.expanduser("~/SE/shelfmate-ros")))
 
 setup_path = os.path.join(workspace_path, "devel", "setup.bash")
 maps_path = os.path.join(workspace_path, "maps")
@@ -11,4 +11,4 @@ SIM_MODE = "true"  # 全局变量控制sim模式
 
 
 if __name__ == "__main__":
-    print(setup_path)
+    print(workspace_path)
