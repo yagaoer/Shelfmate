@@ -18,7 +18,7 @@ waypoints = []
 
 @csrf_exempt
 @require_http_methods(["POST"])
-def add_waypoint(request):
+def add_waypoint_old(request):
     """添加新的航点"""
     ros_ready = ensure_ros_ready()
     if ros_ready:
@@ -176,5 +176,23 @@ def import_waypoints(request):
     waypoints.clear()
     waypoints.extend(xml_wps)
     return safe_json_response(200, f'已导入 {len(xml_wps)} 个航点', {'waypoints': waypoints})
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def add_waypoint_new(request):
+    """前端发送航点名，检查存在性并添加为新航点"""
+    data = get_json_data(request)
+    if data is None or 'name' not in data:
+        return safe_json_response(400, '缺少航点名')
+    wp_name = data['name']
+    
+    # 发布ROS指令
+    try:
+        print(f"Adding waypoint {wp_name}")
+        cmd = commands.ROS_ADD_WAYPOINT.format(name=wp_name)
+        subprocess.run(cmd, shell=True, check=True)
+        return safe_json_response(200, f'已发送添加 {wp_name} 为新航点的指令')
+    except Exception as e:
+        return safe_json_response(500, f'添加航点指令发送失败: {str(e)}')
 
 

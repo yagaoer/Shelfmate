@@ -12,3 +12,5 @@ SIM_MODE = "true"  # 全局变量控制sim模式
 
 if __name__ == "__main__":
     print(workspace_path)
+    print(maps_path)
+    print(waypoints_path)

@@ -5,6 +5,8 @@ import json
 import os
 from openai import OpenAI, OpenAIError # 导入OpenAI库
 from django.views.decorators.http import require_http_methods
+from navigate.views_waypoint import _perform_goto_waypoint # 导入导航执行函数
+
 # 配置OpenAI客户端
 # 在生产环境中，请务必通过环境变量管理API Key
 client = OpenAI(
@@ -26,6 +28,19 @@ def recognize_command(request):
                 return JsonResponse({'error': '命令字符串为空'}, status=400)
 
             recognized_action = "未知指令"
+
+            # --- 新增的针对"前往航点"的预处理逻辑 ---
+            # 检查用户命令是否明确是"前往航点"或类似表达
+            lower_user_command = user_command.lower()
+            if "前往航点" in lower_user_command or \
+               "到航点" in lower_user_command or \
+               "去航点" in lower_user_command or \
+               "导航到航点" in lower_user_command or \
+               "走去航点" in lower_user_command:
+                # 直接执行导航操作并返回结果
+                result = _perform_goto_waypoint('航点') # 如果是前往航点，则目的地就是'航点'
+                return JsonResponse(result)
+            # --- 预处理逻辑结束 ---
 
             try:
                 # 定义预期的行为列表
@@ -75,7 +90,9 @@ def recognize_command(request):
 
                 # 后处理逻辑：首先检查是否是"前往"指令，然后检查是否在预设列表中
                 if llm_response_content.startswith("前往") and len(llm_response_content) > 2: # 确保"前往"后面有内容
-                    recognized_action = llm_response_content
+                    destination = llm_response_content[2:] # 提取目的地
+                    result = _perform_goto_waypoint(destination)
+                    return JsonResponse(result)
                 elif llm_response_content in predefined_actions:
                     recognized_action = llm_response_content
                 else:
