@@ -1,6 +1,6 @@
 import os
 
-workspace_path = os.path.abspath(os.path.join(os.path.dirname(__file__), os.path.expanduser("~/SE/shelfmate-ros")))
+workspace_path = os.path.abspath(os.path.join(os.path.dirname(__file__), os.path.expanduser("../../shelfmate-ros")))
 
 setup_path = os.path.join(workspace_path, "devel", "setup.bash")
 maps_path = os.path.join(workspace_path, "maps")
