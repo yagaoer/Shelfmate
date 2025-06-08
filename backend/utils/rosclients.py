@@ -61,7 +61,7 @@ class ROSClient:
         """初始化ROS环境, 并将环境变量导入当前进程"""
         def get_ros_env():
             # 用 bash 启动子进程，source ROS setup，然后打印所有环境变量
-            command = "bash -c 'source ~/shelfmate-ros/devel/setup.bash && env'"
+            command = commands.SETUP_ROS_ENVS
             process = subprocess.Popen(command, stdout=subprocess.PIPE, shell=True, executable="/bin/bash")
             env_vars = {}
             for line in process.stdout:
