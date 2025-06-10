@@ -66,8 +66,8 @@ def stop_and_save_mapping(request):
     if not data.get('stop'):
         return safe_json_response(410, '未收到 stop 控制指令')
 
-    process_id = data.get('process_id')
-    ros_client.stop_ros_process(process_id)
+    # process_id = data.get('process_id')
+    # ros_client.stop_ros_process(process_id)
 
     print("正在保存地图...")
     map_saved = ros_client.start_command(commands.SAVE_MAPPING)
