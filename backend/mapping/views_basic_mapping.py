@@ -78,7 +78,7 @@ def stop_and_save_mapping(request):
     rviz_closed = ros_client.stop_mapping(commands.KILL_RVIZ)
 
     if rviz_closed:
-        return safe_json_response(200, '地图已保存，Rviz 成功关闭')
+        return safe_json_response(200, '地图已保存，建图导向关闭')
     else:
         return safe_json_response(403, '地图已保存，但关闭 Rviz 失败', {'rviz': False})
 

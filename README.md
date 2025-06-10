@@ -181,7 +181,7 @@
 
 该接口用于接收前端发送的中文指令字符串，并通过大语言模型识别用户意图。
 
-- **URL**：`/api/command-analyzer/recognize-command/`
+- **URL**：`/api/analyzer/recognize-command`
 - **方法**：POST
 - **请求体**：
   ```json
