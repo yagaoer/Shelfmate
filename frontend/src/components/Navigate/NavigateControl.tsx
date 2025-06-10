@@ -24,7 +24,6 @@ import {
   Save as SaveIcon,
   Navigation as GoToIcon,
   Stop as StopIcon,
-  Refresh as ImportIcon,
 } from '@mui/icons-material';
 import {
   addWaypoint,
@@ -32,10 +31,9 @@ import {
   getWaypoints,
   gotoWaypoint,
   stopRobot,
-  importWaypoints,
 } from '../../store/robotSlice';
 import { RootState, AppDispatch } from '../../store';
-import { Waypoint } from '../../utils/api';
+import { Waypoint, statusCodeMessages } from '../../utils/api';
 
 const NavigateControl: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -48,6 +46,32 @@ const NavigateControl: React.FC = () => {
 
   const [waypointName, setWaypointName] = useState('');
   const [selectedWaypoint, setSelectedWaypoint] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string>('');
+
+  // 处理状态码和消息
+  useEffect(() => {
+    if (error) {
+      // 优先使用错误对象中的状态码和消息
+      if (error.statusCode && error.message) {
+        setStatusMessage(`错误 ${error.statusCode}: ${error.message}`);
+      } else {
+        // 回退到原始错误处理逻辑
+        const errorMsg = error.toString();
+        let statusCode = 500; // 默认为服务器错误
+        
+        if (errorMsg.includes('400')) statusCode = 400;
+        else if (errorMsg.includes('404')) statusCode = 404;
+        else if (errorMsg.includes('410')) statusCode = 410;
+        else if (errorMsg.includes('402')) statusCode = 402;
+        else if (errorMsg.includes('403')) statusCode = 403;
+        
+        const message = statusCodeMessages[statusCode] || '未知错误';
+        setStatusMessage(`错误 ${statusCode}: ${message}`);
+      }
+    } else {
+      setStatusMessage('');
+    }
+  }, [error]);
 
   // 加载航点
   useEffect(() => {
@@ -97,14 +121,6 @@ const NavigateControl: React.FC = () => {
     }
   };
 
-  const handleImportWaypoints = async () => {
-    try {
-      await dispatch(importWaypoints()).unwrap();
-    } catch (err) {
-      console.error('导入航点失败:', err);
-    }
-  };
-
   return (
     <Stack spacing={3}>
       <Card>
@@ -115,7 +131,7 @@ const NavigateControl: React.FC = () => {
 
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>
-              {error}
+              {statusMessage}
             </Alert>
           )}
 
@@ -150,14 +166,6 @@ const NavigateControl: React.FC = () => {
                 disabled={status === 'loading' || (waypoints?.length === 0)}
               >
                 保存全部航点
-              </Button>
-              <Button
-                variant="outlined"
-                startIcon={<ImportIcon />}
-                onClick={handleImportWaypoints}
-                disabled={status === 'loading'}
-              >
-                导入已有航点
               </Button>
             </Box>
           </Stack>
@@ -199,7 +207,7 @@ const NavigateControl: React.FC = () => {
                 ))
               ) : (
                 <ListItem>
-                  <ListItemText primary="暂无航点" secondary="请添加或导入航点" />
+                  <ListItemText primary="暂无航点" secondary="请添加航点" />
                 </ListItem>
               )}
             </List>

@@ -28,6 +28,7 @@ import {
   unloadMapping,
 } from '../../store/robotSlice';
 import { RootState, AppDispatch } from '../../store';
+import { statusCodeMessages } from '../../utils/api';
 
 const MappingControl: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -39,32 +40,28 @@ const MappingControl: React.FC = () => {
     lastAction,
   } = useSelector((state: RootState) => state.robot);
 
-  const [processId, setProcessId] = useState<string>('');
   const [statusMessage, setStatusMessage] = useState<string>('');
 
   // 处理状态码和消息
   useEffect(() => {
     if (error) {
-      const errorMsg = error.toString();
-      let statusCode = 500; // 默认为服务器错误
-      
-      if (errorMsg.includes('400')) statusCode = 400;
-      else if (errorMsg.includes('404')) statusCode = 404;
-      else if (errorMsg.includes('410')) statusCode = 410;
-      else if (errorMsg.includes('402')) statusCode = 402;
-      else if (errorMsg.includes('403')) statusCode = 403;
-      
-      let message = '';
-      switch(statusCode) {
-        case 400: message = '请求参数错误'; break;
-        case 404: message = '无效的操作类型'; break;
-        case 410: message = '控制指令参数缺失'; break;
-        case 402: message = '地图保存失败'; break;
-        case 403: message = '地图保存成功但关闭RViz失败'; break;
-        default: message = '服务器错误或命令执行失败';
+      // 优先使用错误对象中的状态码和消息
+      if (error.statusCode && error.message) {
+        setStatusMessage(`错误 ${error.statusCode}: ${error.message}`);
+      } else {
+        // 回退到原始错误处理逻辑
+        const errorMsg = error.toString();
+        let statusCode = 500; // 默认为服务器错误
+        
+        if (errorMsg.includes('400')) statusCode = 400;
+        else if (errorMsg.includes('404')) statusCode = 404;
+        else if (errorMsg.includes('410')) statusCode = 410;
+        else if (errorMsg.includes('402')) statusCode = 402;
+        else if (errorMsg.includes('403')) statusCode = 403;
+        
+        const message = statusCodeMessages[statusCode] || '未知错误';
+        setStatusMessage(`错误 ${statusCode}: ${message}`);
       }
-      
-      setStatusMessage(`错误 ${statusCode}: ${message}`);
     } else {
       setStatusMessage('');
     }
@@ -104,7 +101,7 @@ const MappingControl: React.FC = () => {
 
   const handleStopAndSaveMapping = async () => {
     try {
-      await dispatch(stopAndSaveMapping(processId)).unwrap();
+      await dispatch(stopAndSaveMapping()).unwrap();
     } catch (err) {
       console.error('停止建图并保存失败:', err);
     }
@@ -135,7 +132,7 @@ const MappingControl: React.FC = () => {
 
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
-            {statusMessage || error}
+            {statusMessage}
           </Alert>
         )}
 
