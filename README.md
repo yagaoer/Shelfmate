@@ -26,7 +26,7 @@
 | 保存地图             | /api/mapping/save_mapping          | `{ "save": true }`       | 保存地图                 |
 | 加载地图             | /api/mapping/load_mapping          | `{ "load": true }`       | 加载地图                 |
 | 卸载地图             | /api/mapping/unload_mapping        | `{ "unload": true }`     | 卸载地图                 |
-| 停止并保存建图       | /api/mapping/stop_and_save_mapping | `{ "stop": true, "process_id": 12345 }` | 停止建图并保存地图 |
+| 停止并保存建图       | /api/mapping/stop_and_save_mapping | `{ "stop": true }` | 停止建图并保存地图 |
 
 **响应示例**（成功）：
 ```json
