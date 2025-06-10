@@ -10,7 +10,7 @@ START_BASIC_MAPPING = "rostopic pub -1 /sm/mapping/cmd std_msgs/String \"{data: 
 SAVE_MAPPING        = "rostopic pub -1 /sm/mapping/cmd std_msgs/String \"{data: 'save'}\""
 KILL_BASIC_MAPPING_NODE = f"rosnode kill /sm/mapping"
 KILL_RVIZ               = "rostopic pub -1 /sm/mapping/cmd std_msgs/String \"{data: 'end'}\""
-QUIT_ALL                = "rostopic pub -1 /sm/cmd std_msgs/String \"data: 'quit'\""
+QUIT_ALL                = "rostopic pub -1 /sm/cmd std_msgs/String \"{data: 'quit'}\""
 LOAD_MAP                = "rostopic pub -1 /sm/mapping/cmd std_msgs/String \"{data: 'load'}\""
 UNLOAD_MAP              = "rostopic pub -1 /sm/mapping/cmd std_msgs/String \"{data: 'unload'}\""
 
