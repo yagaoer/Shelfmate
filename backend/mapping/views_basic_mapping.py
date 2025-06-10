@@ -70,7 +70,7 @@ def stop_and_save_mapping(request):
     ros_client.stop_ros_process(process_id)
 
     print("正在保存地图...")
-    map_saved = ros_client.start_command(commands.SAVE_MAP)
+    map_saved = ros_client.start_command(commands.SAVE_MAPPING)
     if not map_saved:
         return safe_json_response(402, '地图保存失败')
 
