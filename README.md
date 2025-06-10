@@ -197,7 +197,8 @@
 - **响应体**（成功）：
   ```json
   {
-    "recognized_action": "识别到的意图"
+    "command_type": "fixed_action",
+    "action": "开始建图"
   }
   ```
   （`识别到的意图` 可能是上述固定动作，或`前往[目的地]`格式，或`未知指令`）
