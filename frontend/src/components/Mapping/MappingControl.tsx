@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   Box,
@@ -9,11 +9,14 @@ import {
   CircularProgress,
   Alert,
   Stack,
+  Grid,
 } from '@mui/material';
 import {
   PlayArrow as StartIcon,
   Stop as StopIcon,
   Save as SaveIcon,
+  CloudUpload as LoadIcon,
+  CloudOff as UnloadIcon,
 } from '@mui/icons-material';
 import {
   startSimulation,
@@ -21,6 +24,8 @@ import {
   saveMapping,
   stopSimulation,
   stopAndSaveMapping,
+  loadMapping,
+  unloadMapping,
 } from '../../store/robotSlice';
 import { RootState, AppDispatch } from '../../store';
 
@@ -35,6 +40,35 @@ const MappingControl: React.FC = () => {
   } = useSelector((state: RootState) => state.robot);
 
   const [processId, setProcessId] = useState<string>('');
+  const [statusMessage, setStatusMessage] = useState<string>('');
+
+  // 处理状态码和消息
+  useEffect(() => {
+    if (error) {
+      const errorMsg = error.toString();
+      let statusCode = 500; // 默认为服务器错误
+      
+      if (errorMsg.includes('400')) statusCode = 400;
+      else if (errorMsg.includes('404')) statusCode = 404;
+      else if (errorMsg.includes('410')) statusCode = 410;
+      else if (errorMsg.includes('402')) statusCode = 402;
+      else if (errorMsg.includes('403')) statusCode = 403;
+      
+      let message = '';
+      switch(statusCode) {
+        case 400: message = '请求参数错误'; break;
+        case 404: message = '无效的操作类型'; break;
+        case 410: message = '控制指令参数缺失'; break;
+        case 402: message = '地图保存失败'; break;
+        case 403: message = '地图保存成功但关闭RViz失败'; break;
+        default: message = '服务器错误或命令执行失败';
+      }
+      
+      setStatusMessage(`错误 ${statusCode}: ${message}`);
+    } else {
+      setStatusMessage('');
+    }
+  }, [error]);
 
   const handleStartSimulation = async () => {
     try {
@@ -75,9 +109,25 @@ const MappingControl: React.FC = () => {
       console.error('停止建图并保存失败:', err);
     }
   };
+  
+  const handleLoadMapping = async () => {
+    try {
+      await dispatch(loadMapping('')).unwrap();
+    } catch (err) {
+      console.error('加载地图失败:', err);
+    }
+  };
+  
+  const handleUnloadMapping = async () => {
+    try {
+      await dispatch(unloadMapping()).unwrap();
+    } catch (err) {
+      console.error('卸载地图失败:', err);
+    }
+  };
 
   return (
-    <Card sx={{ maxWidth: 600, mx: 'auto', mt: 4 }}>
+    <Card sx={{ maxWidth: 800, mx: 'auto', mt: 4 }}>
       <CardContent>
         <Typography variant="h5" component="h2" gutterBottom>
           建图控制面板
@@ -85,76 +135,123 @@ const MappingControl: React.FC = () => {
 
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
+            {statusMessage || error}
           </Alert>
         )}
 
-        <Stack spacing={2}>
+        <Stack spacing={3}>
           <Box>
-            <Typography variant="subtitle1" gutterBottom>
-              仿真控制
+            <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 'bold' }}>
+              1. 仿真环境控制
             </Typography>
-            <Button
-              variant="contained"
-              color="primary"
-              startIcon={<StartIcon />}
-              onClick={handleStartSimulation}
-              disabled={isSimulationRunning || status === 'loading'}
-              sx={{ mr: 1 }}
-            >
-              启动仿真
-            </Button>
-            <Button
-              variant="contained"
-              color="error"
-              startIcon={<StopIcon />}
-              onClick={handleStopSimulation}
-              disabled={!isSimulationRunning || status === 'loading'}
-            >
-              停止仿真
-            </Button>
+            <Grid container spacing={2}>
+              <Grid sx={{ gridColumn: { xs: 'span 6' } }}>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  startIcon={<StartIcon />}
+                  onClick={handleStartSimulation}
+                  disabled={isSimulationRunning || status === 'loading'}
+                  fullWidth
+                >
+                  启动仿真环境
+                </Button>
+              </Grid>
+              <Grid sx={{ gridColumn: { xs: 'span 6' } }}>
+                <Button
+                  variant="contained"
+                  color="error"
+                  startIcon={<StopIcon />}
+                  onClick={handleStopSimulation}
+                  disabled={!isSimulationRunning || status === 'loading'}
+                  fullWidth
+                >
+                  停止仿真环境
+                </Button>
+              </Grid>
+            </Grid>
           </Box>
 
           <Box>
-            <Typography variant="subtitle1" gutterBottom>
-              建图控制
+            <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 'bold' }}>
+              2. 建图操作
             </Typography>
-            <Button
-              variant="contained"
-              color="primary"
-              startIcon={<StartIcon />}
-              onClick={handleStartMapping}
-              disabled={!isSimulationRunning || isMappingRunning || status === 'loading'}
-              sx={{ mr: 1 }}
-            >
-              开始建图
-            </Button>
-            <Button
-              variant="contained"
-              color="success"
-              startIcon={<SaveIcon />}
-              onClick={handleSaveMapping}
-              disabled={!isMappingRunning || status === 'loading'}
-              sx={{ mr: 1 }}
-            >
-              保存地图
-            </Button>
-            <Button
-              variant="contained"
-              color="error"
-              startIcon={<StopIcon />}
-              onClick={handleStopAndSaveMapping}
-              disabled={!isMappingRunning || status === 'loading'}
-            >
-              停止并保存
-            </Button>
+            <Grid container spacing={2}>
+              <Grid sx={{ gridColumn: { xs: 'span 6' } }}>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  startIcon={<StartIcon />}
+                  onClick={handleStartMapping}
+                  disabled={!isSimulationRunning || isMappingRunning || status === 'loading'}
+                  fullWidth
+                >
+                  开始建图
+                </Button>
+              </Grid>
+              <Grid sx={{ gridColumn: { xs: 'span 6' } }}>
+                <Button
+                  variant="contained"
+                  color="error"
+                  startIcon={<StopIcon />}
+                  onClick={handleStopAndSaveMapping}
+                  disabled={!isMappingRunning || status === 'loading'}
+                  fullWidth
+                >
+                  停止并保存建图
+                </Button>
+              </Grid>
+            </Grid>
+          </Box>
+          
+          <Box>
+            <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 'bold' }}>
+              3. 地图管理
+            </Typography>
+            <Grid container spacing={2}>
+              <Grid sx={{ gridColumn: { xs: 'span 4' } }}>
+                <Button
+                  variant="contained"
+                  color="success"
+                  startIcon={<SaveIcon />}
+                  onClick={handleSaveMapping}
+                  disabled={!isMappingRunning || status === 'loading'}
+                  fullWidth
+                >
+                  保存地图
+                </Button>
+              </Grid>
+              <Grid sx={{ gridColumn: { xs: 'span 4' } }}>
+                <Button
+                  variant="contained"
+                  color="info"
+                  startIcon={<LoadIcon />}
+                  onClick={handleLoadMapping}
+                  disabled={status === 'loading'}
+                  fullWidth
+                >
+                  加载地图
+                </Button>
+              </Grid>
+              <Grid sx={{ gridColumn: { xs: 'span 4' } }}>
+                <Button
+                  variant="outlined"
+                  startIcon={<UnloadIcon />}
+                  onClick={handleUnloadMapping}
+                  disabled={status === 'loading'}
+                  fullWidth
+                >
+                  卸载地图
+                </Button>
+              </Grid>
+            </Grid>
           </Box>
         </Stack>
 
         {status === 'loading' && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
-            <CircularProgress />
-            <Typography variant="body2" sx={{ ml: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3, p: 2, bgcolor: 'rgba(0, 0, 0, 0.05)', borderRadius: 2 }}>
+            <CircularProgress size={24} />
+            <Typography variant="body1" sx={{ ml: 2, fontWeight: 'medium' }}>
               {lastAction}中...
             </Typography>
           </Box>

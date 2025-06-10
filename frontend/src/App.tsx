@@ -7,8 +7,7 @@ import theme from './theme';
 import Layout from './layouts/Layout';
 import HomePage from './pages/HomePage';
 import MappingPage from './pages/MappingPage';
-import GrappingPage from './pages/GrappingPage';
-import NavigatePage from './pages/NavigatePage';
+import CruisePage from './pages/CruisePage';
 
 function App() {
   return (
@@ -20,8 +19,7 @@ function App() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/mapping" element={<MappingPage />} />
-              <Route path="/grapping" element={<GrappingPage />} />
-              <Route path="/navigate" element={<NavigatePage />} />
+              <Route path="/cruise" element={<CruisePage />} />
             </Routes>
           </Layout>
         </Router>
