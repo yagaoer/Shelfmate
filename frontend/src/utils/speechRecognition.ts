@@ -122,7 +122,7 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
-              const response = await api.post('/api/analyzer/recognize-speech', {
+              const response = await api.post('/analyzer/recognize-speech', {
                 audio_data: base64Audio,
                 format: this.mediaRecorder?.mimeType || 'audio/webm'
               });
