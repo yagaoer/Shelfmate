@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   Box,
@@ -27,6 +27,7 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
+  Tooltip,
 } from '@mui/material';
 import {
   AddLocationAlt as AddIcon,
@@ -37,6 +38,8 @@ import {
   PlayArrow as StartIcon,
   Mic as VoiceIcon,
   Send as SendIcon,
+  MicOff as MicOffIcon,
+  Downloading as DownloadingIcon,
 } from '@mui/icons-material';
 import {
   addWaypoint,
@@ -51,6 +54,10 @@ import {
 } from '../../store/robotSlice';
 import { RootState, AppDispatch } from '../../store';
 import { Waypoint, statusCodeMessages, RobotService } from '../../utils/api';
+import { 
+  speechRecognitionService, 
+  ISpeechRecognitionService 
+} from '../../utils/speechRecognition';
 
 // Tab面板通用接口
 interface TabPanelProps {
@@ -111,6 +118,11 @@ const CruiseControl: React.FC = () => {
   // 加载状态
   const [recognizing, setRecognizing] = useState(false);
   
+  // 语音识别状态
+  const [isInitializing, setIsInitializing] = useState(false);
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const [modelAvailable, setModelAvailable] = useState(false);
+
   // Tab变化处理
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
@@ -119,6 +131,61 @@ const CruiseControl: React.FC = () => {
   // 加载航点
   useEffect(() => {
     handleGetWaypoints();
+  }, []);
+
+  // 初始化语音识别
+  useEffect(() => {
+    const checkSpeechSupport = async () => {
+      try {
+        setIsInitializing(true);
+        
+        // 检查浏览器API支持
+        const isSupported = speechRecognitionService.isSupported();
+        setSpeechSupported(isSupported);
+        
+        if (!isSupported) {
+          setStatusMessage('您的浏览器不支持必要的语音识别API');
+          setIsInitializing(false);
+          return;
+        }
+        
+        // 初始化，这一步会检查模型可用性
+        const modelAvailable = await speechRecognitionService.initialize();
+        setModelAvailable(modelAvailable);
+        
+        if (!modelAvailable) {
+          setStatusMessage('语音识别模型不可用，请确保模型文件已正确安装');
+          setIsInitializing(false);
+          return;
+        }
+        
+        // 设置回调
+        speechRecognitionService.setOnResult((result) => {
+          setVoiceCommand(result.text);
+          setRecognizing(false);
+        });
+        
+        speechRecognitionService.setOnStatusChange((status) => {
+          setStatusMessage(status);
+        });
+        
+        setIsInitializing(false);
+      } catch (error: any) {
+        console.error('初始化语音识别时出错:', error);
+        setStatusMessage(`语音识别初始化失败: ${error.message}`);
+        setSpeechSupported(false);
+        setIsInitializing(false);
+      }
+    };
+
+    checkSpeechSupport();
+    
+    // 组件卸载时停止语音识别
+    return () => {
+      if (recognizing) {
+        speechRecognitionService.stop();
+      }
+    };
   }, []);
 
   // 处理状态码和消息
@@ -289,6 +356,28 @@ const CruiseControl: React.FC = () => {
       setVoiceCommand('');
     } catch (err) {
       console.error('执行指令失败:', err);
+    }
+  };
+  
+  // 处理语音按钮点击事件
+  const handleSpeechButtonClick = async () => {
+    if (recognizing) {
+      try {
+        await speechRecognitionService.stop();
+        setRecognizing(false);
+      } catch (error) {
+        console.error('停止语音识别出错:', error);
+      }
+    } else {
+      try {
+        setStatusMessage('');
+        await speechRecognitionService.start();
+        setRecognizing(true);
+      } catch (error: any) {
+        console.error('启动语音识别出错:', error);
+        setStatusMessage(`启动语音识别失败: ${error.message}`);
+        setRecognizing(false);
+      }
     }
   };
   
@@ -564,10 +653,20 @@ const CruiseControl: React.FC = () => {
 
             <Alert severity="info" sx={{ mb: 3 }}>
               <Typography variant="body2">
-                <strong>使用说明：</strong> 在下方输入框中输入指令，点击"发送指令"按钮，系统将识别您的意图并显示确认对话框。
-                确认后系统将执行相应操作，取消则可重新输入指令。指令可以使用自然语言表述，系统会智能识别。
+                <strong>使用说明：</strong> 在下方输入框中输入指令，或点击"<VoiceIcon fontSize="small" sx={{ verticalAlign: 'middle' }} />"按钮进行语音输入，
+                然后点击"发送指令"按钮，系统将识别您的意图并显示确认对话框。
+                确认后系统将执行相应操作，取消则可重新输入指令。
               </Typography>
             </Alert>
+
+            {!speechSupported && (
+              <Alert severity="warning" sx={{ mb: 3 }}>
+                <Typography variant="body2">
+                  <strong>语音功能不可用：</strong> 您的浏览器可能不支持语音识别，或者模型文件无法访问。
+                  请尝试使用Chrome或Edge浏览器，或者<a href="/models/model-check.html" target="_blank">检查模型文件</a>。
+                </Typography>
+              </Alert>
+            )}
 
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
               <TextField
@@ -578,30 +677,58 @@ const CruiseControl: React.FC = () => {
                 onChange={(e) => setVoiceCommand(e.target.value)}
                 placeholder="例如：'前往客厅'、'开始建图'、'标记当前位置为厨房'"
                 sx={{ flexGrow: 1 }}
-                disabled={recognizing}
+                disabled={recognizing || isInitializing}
                 onKeyPress={(e) => {
                   if (e.key === 'Enter' && voiceCommand.trim()) {
                     handleRecognizeCommand();
                   }
                 }}
               />
+              <Tooltip title={recognizing ? "点击停止录音" : "点击开始语音输入"}>
+                <span>
+                  <Button
+                    variant="contained"
+                    color={recognizing ? "error" : "primary"}
+                    startIcon={recognizing ? <MicOffIcon /> : <VoiceIcon />}
+                    onClick={handleSpeechButtonClick}
+                    disabled={(isInitializing || !speechSupported) || recognizing}
+                    sx={{ minWidth: '120px' }}
+                  >
+                    {recognizing ? '停止录音' : '点击说话'}
+                  </Button>
+                </span>
+              </Tooltip>
               <Button
                 variant="contained"
                 color="primary"
                 startIcon={recognizing ? <CircularProgress size={20} color="inherit" /> : <SendIcon />}
                 onClick={handleRecognizeCommand}
-                disabled={!voiceCommand.trim() || status === 'loading' || recognizing}
+                disabled={!voiceCommand.trim() || status === 'loading' || recognizing || isInitializing}
               >
                 发送指令
               </Button>
             </Box>
             
-            {recognizing && (
-              <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <CircularProgress size={16} />
-                <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>
-                  正在识别指令...
+            {isInitializing && (
+              <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(255, 152, 0, 0.1)', py: 1, borderRadius: 1 }}>
+                <DownloadingIcon color="warning" />
+                <Typography variant="body2" color="warning.main" sx={{ ml: 1 }}>
+                  正在加载语音识别模型，首次加载可能需要一些时间...
                 </Typography>
+              </Box>
+            )}
+            
+            {/* 当有状态消息但不是在初始化或识别中时显示 */}
+            {statusMessage && !isInitializing && !recognizing && (
+              <Box sx={{ mt: 2 }}>
+                <Alert severity="warning" variant="outlined">
+                  {statusMessage}
+                  {statusMessage.includes('模型') && (
+                    <Box mt={1}>
+                      <a href="/models/model-check.html" target="_blank">点击此处检查模型文件</a>
+                    </Box>
+                  )}
+                </Alert>
               </Box>
             )}
           </CardContent>
