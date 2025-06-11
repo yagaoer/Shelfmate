@@ -14,4 +14,4 @@ tomli==2.2.1
 tomlkit==0.13.2
 openai
 faster_whisper
-tokenizers
+tokenizers==0.19.1

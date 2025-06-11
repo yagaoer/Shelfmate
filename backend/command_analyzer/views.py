@@ -3,16 +3,10 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 import json
 import os
-import io
 import base64
 import tempfile
 from openai import OpenAI, OpenAIError # 导入OpenAI库
 from django.views.decorators.http import require_http_methods
-
-from google.cloud import speech_v1p1beta1 as speech # Add this import
-from rest_framework.decorators import api_view # Assuming you are using DRF decorators
-from rest_framework.response import Response
-from rest_framework import status
 from faster_whisper import WhisperModel
 # 配置OpenAI客户端
 # 在生产环境中，请务必通过环境变量管理API Key
