@@ -3,6 +3,7 @@ import axios from 'axios';
 export interface SpeechRecognitionResult {
   text: string;
   confidence?: number;
+  error?: string; // 添加错误信息字段
 }
 
 export interface ISpeechRecognitionService {
@@ -113,15 +114,17 @@ class RemoteSpeechRecognitionService implements ISpeechRecognitionService {
             const base64Audio = base64data.split(',')[1];
             
             try {
-              // 发送到后端
-              const API_BASE_URL = 'http://localhost:8000/api';
               // 创建axios实例
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
+              const API_BASE_URL = 'http://localhost:8000/api';
+              const api = axios.create({
+                baseURL: API_BASE_URL,
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                timeout: 10000, // 设置10秒超时
+              });
+              
+              // 发送到后端
               const response = await api.post('/analyzer/recognize-speech', {
                 audio_data: base64Audio,
                 format: this.mediaRecorder?.mimeType || 'audio/webm'
@@ -134,20 +137,42 @@ const api = axios.create({
                   confidence: 1.0 // 后端未提供置信度，使用默认值
                 });
               } else {
-                throw new Error(response.data.error || '未知错误');
+                const errorMsg = response.data.error || '未知错误';
+                this.onStatusChange(`语音识别失败: ${errorMsg}`);
+                this.onResult({
+                  text: '',
+                  confidence: 0,
+                  error: errorMsg
+                });
               }
             } catch (error: any) {
+              const errorMsg = error.message || '未知错误';
               console.error('语音识别请求失败:', error);
-              this.onStatusChange(`语音识别失败: ${error.message || '未知错误'}`);
+              this.onStatusChange(`语音识别失败: ${errorMsg}`);
+              this.onResult({
+                text: '',
+                confidence: 0,
+                error: errorMsg
+              });
+            } finally {
+              // 确保无论成功还是失败都会重置状态
+              this.resetState();
             }
           };
         } catch (error: any) {
+          const errorMsg = error.message || '未知错误';
           console.error('处理音频数据失败:', error);
-          this.onStatusChange(`处理音频数据失败: ${error.message}`);
-        } finally {
-          // 清理资源
-          this.active = false;
-          this.chunks = [];
+          this.onStatusChange(`处理音频数据失败: ${errorMsg}`);
+          
+          // 通知结果处理器（显示错误信息）
+          this.onResult({
+            text: '',
+            confidence: 0,
+            error: errorMsg
+          });
+          
+          // 重置状态
+          this.resetState();
         }
       };
       
@@ -169,7 +194,30 @@ const api = axios.create({
       if (error instanceof DOMException && error.name === 'NotAllowedError') {
         this.onStatusChange('麦克风访问被拒绝，请检查浏览器权限设置');
       }
+      
+      // 确保在出错时重置状态
+      this.resetState();
       throw error;
+    }
+  }
+
+  /**
+   * 重置所有状态
+   */
+  private resetState(): void {
+    this.active = false;
+    this.chunks = [];
+    
+    // 停止媒体流
+    if (this.stream) {
+      this.stream.getTracks().forEach(track => track.stop());
+      this.stream = null;
+    }
+    
+    // 清除超时定时器
+    if (this.recordingTimeout) {
+      clearTimeout(this.recordingTimeout);
+      this.recordingTimeout = null;
     }
   }
 
@@ -200,9 +248,11 @@ const api = axios.create({
         this.stream = null;
       }
       
-    } catch (error) {
+    } catch (error: any) {
       console.error('停止语音录制出错:', error);
-      this.active = false;
+      this.onStatusChange(`停止录音失败: ${error.message}`);
+      // 确保在异常情况下也会重置状态
+      this.resetState();
     }
   }
 

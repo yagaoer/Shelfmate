@@ -161,7 +161,14 @@ const CruiseControl: React.FC = () => {
         
         // 设置回调
         speechRecognitionService.setOnResult((result) => {
-          setVoiceCommand(result.text);
+          if (result.error) {
+            // 如果有错误，显示错误消息但不更新输入框
+            setStatusMessage(`语音识别失败: ${result.error}`);
+          } else if (result.text) {
+            // 有正常的识别结果，更新输入框
+            setVoiceCommand(result.text);
+          }
+          // 无论结果如何，都确保recognizing状态被重置
           setRecognizing(false);
         });
         
@@ -691,7 +698,7 @@ const CruiseControl: React.FC = () => {
                     color={recognizing ? "error" : "primary"}
                     startIcon={recognizing ? <MicOffIcon /> : <VoiceIcon />}
                     onClick={handleSpeechButtonClick}
-                    disabled={(isInitializing || !speechSupported) || recognizing}
+                    disabled={isInitializing || !speechSupported}
                     sx={{ minWidth: '120px' }}
                   >
                     {recognizing ? '停止录音' : '点击说话'}
@@ -718,10 +725,20 @@ const CruiseControl: React.FC = () => {
               </Box>
             )}
             
-            {/* 当有状态消息但不是在初始化或识别中时显示 */}
-            {statusMessage && !isInitializing && !recognizing && (
+            {/* 录音状态显示 */}
+            {recognizing && (
+              <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(244, 67, 54, 0.1)', py: 1, borderRadius: 1 }}>
+                <CircularProgress size={20} color="error" />
+                <Typography variant="body2" color="error" sx={{ ml: 1 }}>
+                  正在录音，请说话...（5秒后自动停止）
+                </Typography>
+              </Box>
+            )}
+            
+            {/* 当有状态消息但不是在初始化时显示 */}
+            {statusMessage && !isInitializing && (
               <Box sx={{ mt: 2 }}>
-                <Alert severity="warning" variant="outlined">
+                <Alert severity="info" variant="outlined">
                   {statusMessage}
                   {statusMessage.includes('模型') && (
                     <Box mt={1}>
