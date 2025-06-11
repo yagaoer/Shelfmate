@@ -19,5 +19,5 @@ def main():
 
 
 if __name__ == '__main__':
-    print("我是傻逼！！！我是小唐人！！！\n\n\n")
+
     main()
