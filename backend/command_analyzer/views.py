@@ -8,6 +8,7 @@ import tempfile
 from openai import OpenAI, OpenAIError # 导入OpenAI库
 from django.views.decorators.http import require_http_methods
 from faster_whisper import WhisperModel
+from utils import paths
 # 配置OpenAI客户端
 # 在生产环境中，请务必通过环境变量管理API Key
 client = OpenAI(
@@ -97,7 +98,11 @@ def recognize_command(request):
             return JsonResponse({'error': '无效的JSON格式'}, status=400)
     return JsonResponse({'error': '只允许POST请求'}, status=405)
 
-model = WhisperModel("base", device="cpu", compute_type="int8")
+
+model = WhisperModel(paths.model_path,
+                     device="cpu",
+                     compute_type="int8",
+                     local_files_only=True)
 @csrf_exempt
 @require_http_methods(["POST"])
 def recognize_speech(request):
