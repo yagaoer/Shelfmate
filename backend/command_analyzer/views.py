@@ -3,9 +3,17 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 import json
 import os
+import io
+import base64
+import tempfile
 from openai import OpenAI, OpenAIError # 导入OpenAI库
 from django.views.decorators.http import require_http_methods
 
+from google.cloud import speech_v1p1beta1 as speech # Add this import
+from rest_framework.decorators import api_view # Assuming you are using DRF decorators
+from rest_framework.response import Response
+from rest_framework import status
+from faster_whisper import WhisperModel
 # 配置OpenAI客户端
 # 在生产环境中，请务必通过环境变量管理API Key
 client = OpenAI(
@@ -94,3 +102,39 @@ def recognize_command(request):
         except json.JSONDecodeError:
             return JsonResponse({'error': '无效的JSON格式'}, status=400)
     return JsonResponse({'error': '只允许POST请求'}, status=405)
+
+model = WhisperModel("base", device="cpu", compute_type="int8")
+@csrf_exempt
+@require_http_methods(["POST"])
+def recognize_speech(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST only"}, status=405)
+
+    payload = json.loads(request.body)
+    audio_b64 = payload.get("audio_data")
+    if not audio_b64:
+        return JsonResponse({"error": "未收到 audio_data"}, status=400)
+
+    # 1) 解码 base64
+    audio_bytes = base64.b64decode(audio_b64)
+
+    # 2) 保存到临时文件（.webm 扩展名让 FFmpeg 正确识别）
+    with tempfile.NamedTemporaryFile(suffix=".webm") as tmp:
+        tmp.write(audio_bytes)
+        tmp.flush()                    # 确保写完
+
+        # 3) 直接把文件路径给 model.transcribe()
+        segments, _ = model.transcribe(
+            tmp.name,
+            beam_size=5,
+            language="zh",
+            vad_filter=True
+        )
+
+    transcript = "".join(s.text for s in segments)
+    print(transcript)
+    return JsonResponse(
+        {"text": transcript},
+        json_dumps_params={"ensure_ascii": False},   # 关键参数
+        status=200
+    )
