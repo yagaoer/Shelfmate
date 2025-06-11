@@ -114,7 +114,15 @@ class RemoteSpeechRecognitionService implements ISpeechRecognitionService {
             
             try {
               // 发送到后端
-              const response = await axios.post('/api/analyzer/recognize-speech', {
+              const API_BASE_URL = 'http://localhost:8000/api';
+              // 创建axios实例
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+              const response = await api.post('/api/analyzer/recognize-speech', {
                 audio_data: base64Audio,
                 format: this.mediaRecorder?.mimeType || 'audio/webm'
               });
