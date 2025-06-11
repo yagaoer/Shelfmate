@@ -1,6 +1,14 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import RobotService, { Waypoint } from '../utils/api';
+import RobotService, { Waypoint, statusCodeMessages } from '../utils/api';
 import axios from 'axios';
+
+// 错误信息结构
+interface ErrorInfo {
+  statusCode: number;
+  message: string;
+  originalResponse?: any;
+  originalError?: any;
+}
 
 // 定义状态接口
 interface RobotState {
@@ -11,7 +19,7 @@ interface RobotState {
   waypoints: Waypoint[];
   isNavigating: boolean;
   status: 'idle' | 'loading' | 'success' | 'error';
-  error: string | null;
+  error: ErrorInfo | null;
   lastAction: string | null;
 }
 
@@ -36,8 +44,8 @@ export const startSimulation = createAsyncThunk(
       const response = await RobotService.startSimulation();
       return response;
     } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data || '启动仿真失败');
+      const err = error as ErrorInfo;
+      return rejectWithValue(err);
     }
   }
 );
@@ -49,8 +57,8 @@ export const startMapping = createAsyncThunk(
       const response = await RobotService.startMapping();
       return response;
     } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data || '启动建图失败');
+      const err = error as ErrorInfo;
+      return rejectWithValue(err);
     }
   }
 );
@@ -62,8 +70,8 @@ export const saveMapping = createAsyncThunk(
       const response = await RobotService.saveMapping();
       return response;
     } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data || '保存地图失败');
+      const err = error as ErrorInfo;
+      return rejectWithValue(err);
     }
   }
 );
@@ -75,8 +83,8 @@ export const loadMapping = createAsyncThunk(
       const response = await RobotService.loadMapping(mapName);
       return response;
     } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data || '加载地图失败');
+      const err = error as ErrorInfo;
+      return rejectWithValue(err);
     }
   }
 );
@@ -88,8 +96,8 @@ export const unloadMapping = createAsyncThunk(
       const response = await RobotService.unloadMapping();
       return response;
     } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data || '卸载地图失败');
+      const err = error as ErrorInfo;
+      return rejectWithValue(err);
     }
   }
 );
@@ -101,21 +109,21 @@ export const stopSimulation = createAsyncThunk(
       const response = await RobotService.stopSimulation();
       return response;
     } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data || '停止仿真失败');
+      const err = error as ErrorInfo;
+      return rejectWithValue(err);
     }
   }
 );
 
 export const stopAndSaveMapping = createAsyncThunk(
   'robot/stopAndSaveMapping',
-  async (processId: string, { rejectWithValue }) => {
+  async (_, { rejectWithValue }) => {
     try {
-      const response = await RobotService.stopAndSaveMapping(processId);
+      const response = await RobotService.stopAndSaveMapping();
       return response;
     } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data || '停止建图并保存失败');
+      const err = error as ErrorInfo;
+      return rejectWithValue(err);
     }
   }
 );
@@ -128,21 +136,21 @@ export const initGrapping = createAsyncThunk(
       const response = await RobotService.initGrapping();
       return response;
     } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data || '初始化抓取系统失败');
+      const err = error as ErrorInfo;
+      return rejectWithValue(err);
     }
   }
 );
 
 export const startGrapping = createAsyncThunk(
   'robot/startGrapping',
-  async (targetPosition: { x: number, y: number, z: number }, { rejectWithValue }) => {
+  async (_, { rejectWithValue }) => {
     try {
-      const response = await RobotService.startGrapping(targetPosition);
+      const response = await RobotService.startGrapping();
       return response;
     } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data || '开始抓取失败');
+      const err = error as ErrorInfo;
+      return rejectWithValue(err);
     }
   }
 );
@@ -155,8 +163,8 @@ export const addWaypoint = createAsyncThunk(
       const response = await RobotService.addWaypoint(name);
       return response;
     } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data?.message || '添加航点失败');
+      const err = error as ErrorInfo;
+      return rejectWithValue(err);
     }
   }
 );
@@ -168,8 +176,8 @@ export const saveWaypoints = createAsyncThunk(
       const response = await RobotService.saveWaypoints();
       return response;
     } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data?.message || '保存航点失败');
+      const err = error as ErrorInfo;
+      return rejectWithValue(err);
     }
   }
 );
@@ -181,8 +189,8 @@ export const getWaypoints = createAsyncThunk(
       const response = await RobotService.getWaypoints();
       return response;
     } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data?.message || '获取航点失败');
+      const err = error as ErrorInfo;
+      return rejectWithValue(err);
     }
   }
 );
@@ -194,8 +202,8 @@ export const gotoWaypoint = createAsyncThunk(
       const response = await RobotService.gotoWaypoint(name);
       return { ...response, waypointName: name };
     } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data?.message || '导航到航点失败');
+      const err = error as ErrorInfo;
+      return rejectWithValue(err);
     }
   }
 );
@@ -207,21 +215,8 @@ export const stopRobot = createAsyncThunk(
       const response = await RobotService.stopRobot();
       return response;
     } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data?.message || '停止机器人失败');
-    }
-  }
-);
-
-export const importWaypoints = createAsyncThunk(
-  'robot/importWaypoints',
-  async (_, { rejectWithValue }) => {
-    try {
-      const response = await RobotService.importWaypoints();
-      return response;
-    } catch (error) {
-      const err = error as any;
-      return rejectWithValue(err.response?.data?.message || '导入航点失败');
+      const err = error as ErrorInfo;
+      return rejectWithValue(err);
     }
   }
 );
@@ -249,7 +244,7 @@ const robotSlice = createSlice({
       })
       .addCase(startSimulation.rejected, (state, action) => {
         state.status = 'error';
-        state.error = action.payload as string;
+        state.error = action.payload as ErrorInfo;
       })
       // 启动建图
       .addCase(startMapping.pending, (state) => {
@@ -263,7 +258,7 @@ const robotSlice = createSlice({
       })
       .addCase(startMapping.rejected, (state, action) => {
         state.status = 'error';
-        state.error = action.payload as string;
+        state.error = action.payload as ErrorInfo;
       })
       // 保存地图
       .addCase(saveMapping.pending, (state) => {
@@ -276,7 +271,7 @@ const robotSlice = createSlice({
       })
       .addCase(saveMapping.rejected, (state, action) => {
         state.status = 'error';
-        state.error = action.payload as string;
+        state.error = action.payload as ErrorInfo;
       })
       // 加载地图
       .addCase(loadMapping.pending, (state) => {
@@ -289,7 +284,7 @@ const robotSlice = createSlice({
       })
       .addCase(loadMapping.rejected, (state, action) => {
         state.status = 'error';
-        state.error = action.payload as string;
+        state.error = action.payload as ErrorInfo;
       })
       // 卸载地图
       .addCase(unloadMapping.pending, (state) => {
@@ -302,7 +297,7 @@ const robotSlice = createSlice({
       })
       .addCase(unloadMapping.rejected, (state, action) => {
         state.status = 'error';
-        state.error = action.payload as string;
+        state.error = action.payload as ErrorInfo;
       })
       // 停止仿真
       .addCase(stopSimulation.pending, (state) => {
@@ -317,7 +312,7 @@ const robotSlice = createSlice({
       })
       .addCase(stopSimulation.rejected, (state, action) => {
         state.status = 'error';
-        state.error = action.payload as string;
+        state.error = action.payload as ErrorInfo;
       })
       // 停止建图并保存
       .addCase(stopAndSaveMapping.pending, (state) => {
@@ -331,7 +326,7 @@ const robotSlice = createSlice({
       })
       .addCase(stopAndSaveMapping.rejected, (state, action) => {
         state.status = 'error';
-        state.error = action.payload as string;
+        state.error = action.payload as ErrorInfo;
       })
       // 初始化抓取系统
       .addCase(initGrapping.pending, (state) => {
@@ -345,7 +340,7 @@ const robotSlice = createSlice({
       })
       .addCase(initGrapping.rejected, (state, action) => {
         state.status = 'error';
-        state.error = action.payload as string;
+        state.error = action.payload as ErrorInfo;
       })
       // 开始抓取任务
       .addCase(startGrapping.pending, (state) => {
@@ -359,7 +354,7 @@ const robotSlice = createSlice({
       })
       .addCase(startGrapping.rejected, (state, action) => {
         state.status = 'error';
-        state.error = action.payload as string;
+        state.error = action.payload as ErrorInfo;
       })
       // 添加航点
       .addCase(addWaypoint.pending, (state) => {
@@ -375,7 +370,7 @@ const robotSlice = createSlice({
       })
       .addCase(addWaypoint.rejected, (state, action) => {
         state.status = 'error';
-        state.error = action.payload as string;
+        state.error = action.payload as ErrorInfo;
       })
       // 保存航点
       .addCase(saveWaypoints.pending, (state) => {
@@ -388,7 +383,7 @@ const robotSlice = createSlice({
       })
       .addCase(saveWaypoints.rejected, (state, action) => {
         state.status = 'error';
-        state.error = action.payload as string;
+        state.error = action.payload as ErrorInfo;
       })
       // 获取航点
       .addCase(getWaypoints.pending, (state) => {
@@ -404,7 +399,7 @@ const robotSlice = createSlice({
       })
       .addCase(getWaypoints.rejected, (state, action) => {
         state.status = 'error';
-        state.error = action.payload as string;
+        state.error = action.payload as ErrorInfo;
       })
       // 前往航点
       .addCase(gotoWaypoint.pending, (state) => {
@@ -418,7 +413,7 @@ const robotSlice = createSlice({
       })
       .addCase(gotoWaypoint.rejected, (state, action) => {
         state.status = 'error';
-        state.error = action.payload as string;
+        state.error = action.payload as ErrorInfo;
         state.isNavigating = false;
       })
       // 停止机器人
@@ -433,26 +428,13 @@ const robotSlice = createSlice({
       })
       .addCase(stopRobot.rejected, (state, action) => {
         state.status = 'error';
-        state.error = action.payload as string;
-      })
-      // 导入航点
-      .addCase(importWaypoints.pending, (state) => {
-        state.status = 'loading';
-        state.lastAction = '导入航点';
-      })
-      .addCase(importWaypoints.fulfilled, (state, action) => {
-        state.status = 'success';
-        if (action.payload.extra?.waypoints) {
-          state.waypoints = action.payload.extra.waypoints;
-        }
-        state.error = null;
-      })
-      .addCase(importWaypoints.rejected, (state, action) => {
-        state.status = 'error';
-        state.error = action.payload as string;
+        state.error = action.payload as ErrorInfo;
       });
   },
 });
+
+// 重新导出类型定义
+export type StartGrappingThunk = typeof startGrapping;
 
 export const { resetState } = robotSlice.actions;
 export default robotSlice.reducer; 

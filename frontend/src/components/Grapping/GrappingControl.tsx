@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   Box,
@@ -9,8 +9,6 @@ import {
   CircularProgress,
   Alert,
   Stack,
-  TextField,
-  Grid,
 } from '@mui/material';
 import {
   PlayArrow as StartIcon,
@@ -21,6 +19,7 @@ import {
   startGrapping,
 } from '../../store/robotSlice';
 import { RootState, AppDispatch } from '../../store';
+import { statusCodeMessages } from '../../utils/api';
 
 const GrappingControl: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -32,11 +31,32 @@ const GrappingControl: React.FC = () => {
     lastAction,
   } = useSelector((state: RootState) => state.robot);
 
-  const [targetPosition, setTargetPosition] = useState({
-    x: 0,
-    y: 0,
-    z: 0,
-  });
+  const [statusMessage, setStatusMessage] = useState<string>('');
+
+  // 处理状态码和消息
+  useEffect(() => {
+    if (error) {
+      // 优先使用错误对象中的状态码和消息
+      if (error.statusCode && error.message) {
+        setStatusMessage(`错误 ${error.statusCode}: ${error.message}`);
+      } else {
+        // 回退到原始错误处理逻辑
+        const errorMsg = error.toString();
+        let statusCode = 500; // 默认为服务器错误
+        
+        if (errorMsg.includes('400')) statusCode = 400;
+        else if (errorMsg.includes('404')) statusCode = 404;
+        else if (errorMsg.includes('410')) statusCode = 410;
+        else if (errorMsg.includes('402')) statusCode = 402;
+        else if (errorMsg.includes('403')) statusCode = 403;
+        
+        const message = statusCodeMessages[statusCode] || '未知错误';
+        setStatusMessage(`错误 ${statusCode}: ${message}`);
+      }
+    } else {
+      setStatusMessage('');
+    }
+  }, [error]);
 
   const handleInitGrapping = async () => {
     try {
@@ -48,18 +68,10 @@ const GrappingControl: React.FC = () => {
 
   const handleStartGrapping = async () => {
     try {
-      await dispatch(startGrapping(targetPosition)).unwrap();
+      await dispatch(startGrapping()).unwrap();
     } catch (err) {
       console.error('开始抓取失败:', err);
     }
-  };
-
-  const handlePositionChange = (axis: 'x' | 'y' | 'z', value: string) => {
-    const numValue = parseFloat(value) || 0;
-    setTargetPosition((prev) => ({
-      ...prev,
-      [axis]: numValue,
-    }));
   };
 
   return (
@@ -71,7 +83,7 @@ const GrappingControl: React.FC = () => {
 
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
+            {statusMessage}
           </Alert>
         )}
 
@@ -93,43 +105,8 @@ const GrappingControl: React.FC = () => {
 
           <Box>
             <Typography variant="subtitle1" gutterBottom>
-              目标位置设置
+              开始抓取
             </Typography>
-            <Grid container spacing={2} sx={{ mb: 2 }}>
-              <Grid sx={{ gridColumn: { xs: 'span 4' } }}>
-                <TextField
-                  label="X坐标"
-                  type="number"
-                  size="small"
-                  value={targetPosition.x}
-                  onChange={(e) => handlePositionChange('x', e.target.value)}
-                  disabled={!isGrappingInitialized || isGrappingRunning}
-                  fullWidth
-                />
-              </Grid>
-              <Grid sx={{ gridColumn: { xs: 'span 4' } }}>
-                <TextField
-                  label="Y坐标"
-                  type="number"
-                  size="small"
-                  value={targetPosition.y}
-                  onChange={(e) => handlePositionChange('y', e.target.value)}
-                  disabled={!isGrappingInitialized || isGrappingRunning}
-                  fullWidth
-                />
-              </Grid>
-              <Grid sx={{ gridColumn: { xs: 'span 4' } }}>
-                <TextField
-                  label="Z坐标"
-                  type="number"
-                  size="small"
-                  value={targetPosition.z}
-                  onChange={(e) => handlePositionChange('z', e.target.value)}
-                  disabled={!isGrappingInitialized || isGrappingRunning}
-                  fullWidth
-                />
-              </Grid>
-            </Grid>
             <Button
               variant="contained"
               color="success"

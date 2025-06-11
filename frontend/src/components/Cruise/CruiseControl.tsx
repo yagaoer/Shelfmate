@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   Box,
@@ -22,16 +22,24 @@ import {
   Tab,
   Tabs,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Tooltip,
 } from '@mui/material';
 import {
   AddLocationAlt as AddIcon,
   Save as SaveIcon,
   Navigation as GoToIcon,
   Stop as StopIcon,
-  Refresh as ImportIcon,
   SettingsBackupRestore as InitIcon,
   PlayArrow as StartIcon,
   Mic as VoiceIcon,
+  Send as SendIcon,
+  MicOff as MicOffIcon,
+  Downloading as DownloadingIcon,
 } from '@mui/icons-material';
 import {
   addWaypoint,
@@ -39,12 +47,17 @@ import {
   getWaypoints,
   gotoWaypoint,
   stopRobot,
-  importWaypoints,
   initGrapping,
   startGrapping,
+  startMapping,
+  loadMapping,
 } from '../../store/robotSlice';
 import { RootState, AppDispatch } from '../../store';
-import { Waypoint } from '../../utils/api';
+import { Waypoint, statusCodeMessages, RobotService } from '../../utils/api';
+import { 
+  speechRecognitionService, 
+  ISpeechRecognitionService 
+} from '../../utils/speechRecognition';
 
 // Tab面板通用接口
 interface TabPanelProps {
@@ -89,17 +102,27 @@ const CruiseControl: React.FC = () => {
   const [waypointName, setWaypointName] = useState('');
   // 选中的航点
   const [selectedWaypoint, setSelectedWaypoint] = useState<string | null>(null);
-  // 抓取目标位置
-  const [targetPosition, setTargetPosition] = useState({
-    x: 0,
-    y: 0,
-    z: 0,
-  });
   // 语音指令
   const [voiceCommand, setVoiceCommand] = useState('');
   // 状态消息
   const [statusMessage, setStatusMessage] = useState<string>('');
+  // 识别结果
+  const [recognizedCommand, setRecognizedCommand] = useState<{
+    commandType: string;
+    action?: string;
+    destination?: string;
+    displayText: string;
+  } | null>(null);
+  // 确认对话框状态
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  // 加载状态
+  const [recognizing, setRecognizing] = useState(false);
   
+  // 语音识别状态
+  const [isInitializing, setIsInitializing] = useState(false);
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const [modelAvailable, setModelAvailable] = useState(false);
+
   // Tab变化处理
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
@@ -110,29 +133,81 @@ const CruiseControl: React.FC = () => {
     handleGetWaypoints();
   }, []);
 
+  // 初始化语音识别
+  useEffect(() => {
+    const checkSpeechSupport = async () => {
+      try {
+        setIsInitializing(true);
+        
+        // 检查浏览器API支持
+        const isSupported = speechRecognitionService.isSupported();
+        setSpeechSupported(isSupported);
+        
+        if (!isSupported) {
+          setStatusMessage('您的浏览器不支持必要的语音识别API');
+          setIsInitializing(false);
+          return;
+        }
+        
+        // 初始化，这一步会检查模型可用性
+        const modelAvailable = await speechRecognitionService.initialize();
+        setModelAvailable(modelAvailable);
+        
+        if (!modelAvailable) {
+          setStatusMessage('语音识别模型不可用，请确保模型文件已正确安装');
+          setIsInitializing(false);
+          return;
+        }
+        
+        // 设置回调
+        speechRecognitionService.setOnResult((result) => {
+          setVoiceCommand(result.text);
+          setRecognizing(false);
+        });
+        
+        speechRecognitionService.setOnStatusChange((status) => {
+          setStatusMessage(status);
+        });
+        
+        setIsInitializing(false);
+      } catch (error: any) {
+        console.error('初始化语音识别时出错:', error);
+        setStatusMessage(`语音识别初始化失败: ${error.message}`);
+        setSpeechSupported(false);
+        setIsInitializing(false);
+      }
+    };
+
+    checkSpeechSupport();
+    
+    // 组件卸载时停止语音识别
+    return () => {
+      if (recognizing) {
+        speechRecognitionService.stop();
+      }
+    };
+  }, []);
+
   // 处理状态码和消息
   useEffect(() => {
     if (error) {
-      const errorMsg = error.toString();
-      let statusCode = 500; // 默认为服务器错误
-      
-      if (errorMsg.includes('400')) statusCode = 400;
-      else if (errorMsg.includes('404')) statusCode = 404;
-      else if (errorMsg.includes('410')) statusCode = 410;
-      else if (errorMsg.includes('402')) statusCode = 402;
-      else if (errorMsg.includes('403')) statusCode = 403;
-      
-      let message = '';
-      switch(statusCode) {
-        case 400: message = '请求参数错误'; break;
-        case 404: message = '无效的操作类型/航点不存在'; break;
-        case 410: message = '控制指令参数缺失'; break;
-        case 402: message = '地图保存失败'; break;
-        case 403: message = '地图保存成功但关闭RViz失败'; break;
-        default: message = '服务器错误或命令执行失败';
+      // 优先使用错误对象中的状态码和消息
+      if (error.statusCode && error.message) {
+        setStatusMessage(`错误 ${error.statusCode}: ${error.message}`);
+      } else {
+        // 回退到原始错误处理逻辑
+        const errorMsg = error.toString();
+        let statusCode = 500; // 默认为服务器错误
+        
+        if (errorMsg.includes('400')) statusCode = 400;
+        else if (errorMsg.includes('404')) statusCode = 404;
+        else if (errorMsg.includes('410')) statusCode = 410;
+        else if (errorMsg.includes('402')) statusCode = 402;
+        else if (errorMsg.includes('403')) statusCode = 403;
+        
+        const message = statusCodeMessages[statusCode] || '未知错误';
+        setStatusMessage(`错误 ${statusCode}: ${message}`);
       }
-      
-      setStatusMessage(`错误 ${statusCode}: ${message}`);
     } else {
       setStatusMessage('');
     }
@@ -183,14 +258,6 @@ const CruiseControl: React.FC = () => {
     }
   };
 
-  const handleImportWaypoints = async () => {
-    try {
-      await dispatch(importWaypoints()).unwrap();
-    } catch (err) {
-      console.error('导入航点失败:', err);
-    }
-  };
-
   // 抓取相关处理函数
   const handleInitGrapping = async () => {
     try {
@@ -202,33 +269,118 @@ const CruiseControl: React.FC = () => {
 
   const handleStartGrapping = async () => {
     try {
-      await dispatch(startGrapping(targetPosition)).unwrap();
+      await dispatch(startGrapping()).unwrap();
     } catch (err) {
       console.error('开始抓取失败:', err);
     }
   };
 
-  const handlePositionChange = (axis: 'x' | 'y' | 'z', value: string) => {
-    const numValue = parseFloat(value) || 0;
-    setTargetPosition((prev) => ({
-      ...prev,
-      [axis]: numValue,
-    }));
-  };
-  
-  // 语音指令处理
-  const handleVoiceCommand = async () => {
+  // 命令识别和执行
+  const handleRecognizeCommand = async () => {
     if (!voiceCommand.trim()) return;
-    
+
     try {
-      // 这里可以添加语音指令处理逻辑
-      console.log("语音指令:", voiceCommand);
-      setVoiceCommand('');
+      setRecognizing(true);
+      const response = await RobotService.recognizeCommand(voiceCommand);
+      
+      let displayText = '未知指令';
+      
+      switch(response.command_type) {
+        case 'navigation':
+          displayText = `前往${response.destination}`;
+          break;
+        case 'fixed_action':
+          displayText = response.action || '未知指令';
+          break;
+        case 'unknown':
+          displayText = response.message || '未知指令';
+          break;
+      }
+      
+      setRecognizedCommand({
+        commandType: response.command_type,
+        action: response.action,
+        destination: response.destination,
+        displayText
+      });
+      
+      setConfirmDialogOpen(true);
     } catch (err) {
-      console.error('处理语音指令失败:', err);
+      console.error('指令识别失败:', err);
+      setRecognizedCommand(null);
+    } finally {
+      setRecognizing(false);
     }
   };
 
+  // 确认对话框关闭
+  const handleConfirmClose = () => {
+    setConfirmDialogOpen(false);
+  };
+
+  // 确认执行指令
+  const handleConfirmExecute = async () => {
+    setConfirmDialogOpen(false);
+    
+    if (!recognizedCommand) return;
+    
+    try {
+      switch(recognizedCommand.commandType) {
+        case 'navigation':
+          if (recognizedCommand.destination) {
+            await RobotService.gotoWaypoint(recognizedCommand.destination);
+            setSelectedWaypoint(recognizedCommand.destination);
+          }
+          break;
+        case 'fixed_action':
+          if (recognizedCommand.action) {
+            switch(recognizedCommand.action) {
+              case '开始建图':
+                await RobotService.startMapping();
+                break;
+              case '导入地图':
+                await RobotService.loadMapping('');
+                break;
+              case '抓取物品':
+                await RobotService.startGrapping();
+                break;
+              case '标注航点':
+                await RobotService.addWaypoint('');
+                handleGetWaypoints();
+                break;
+            }
+          }
+          break;
+      }
+      // 清空指令输入框
+      setVoiceCommand('');
+    } catch (err) {
+      console.error('执行指令失败:', err);
+    }
+  };
+  
+  // 处理语音按钮点击事件
+  const handleSpeechButtonClick = async () => {
+    if (recognizing) {
+      try {
+        await speechRecognitionService.stop();
+        setRecognizing(false);
+      } catch (error) {
+        console.error('停止语音识别出错:', error);
+      }
+    } else {
+      try {
+        setStatusMessage('');
+        await speechRecognitionService.start();
+        setRecognizing(true);
+      } catch (error: any) {
+        console.error('启动语音识别出错:', error);
+        setStatusMessage(`启动语音识别失败: ${error.message}`);
+        setRecognizing(false);
+      }
+    }
+  };
+  
   return (
     <Box sx={{ width: '100%', mt: 2 }}>
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
@@ -240,8 +392,7 @@ const CruiseControl: React.FC = () => {
           indicatorColor="primary"
           aria-label="巡航系统功能标签"
         >
-          <Tab label="航点导航" />
-          <Tab label="抓取控制" />
+          <Tab label="巡航作业" />
           <Tab label="语音控制" />
         </Tabs>
       </Box>
@@ -249,7 +400,7 @@ const CruiseControl: React.FC = () => {
       {/* 状态信息显示区 */}
       {error && (
         <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
-          {statusMessage || error}
+          {statusMessage}
         </Alert>
       )}
       
@@ -273,9 +424,37 @@ const CruiseControl: React.FC = () => {
         </Box>
       )}
       
-      {/* 航点导航面板 */}
+      {/* 巡航作业面板 */}
       <TabPanel value={tabValue} index={0}>
         <Stack spacing={3}>
+          <Card>
+            <CardContent>
+              <Typography variant="h6" component="h2" gutterBottom>
+                系统初始化
+              </Typography>
+              <Box>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  startIcon={<InitIcon />}
+                  onClick={handleInitGrapping}
+                  disabled={isGrappingInitialized || status === 'loading'}
+                >
+                  初始化巡航系统
+                </Button>
+                {isGrappingInitialized && (
+                  <Chip 
+                    color="success" 
+                    label="巡航系统已初始化" 
+                    variant="outlined" 
+                    size="small"
+                    sx={{ ml: 2 }}
+                  />
+                )}
+              </Box>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardContent>
               <Typography variant="h6" component="h2" gutterBottom>
@@ -292,13 +471,14 @@ const CruiseControl: React.FC = () => {
                     onChange={(e) => setWaypointName(e.target.value)}
                     placeholder="输入航点名称或留空自动命名"
                     sx={{ flexGrow: 1 }}
+                    disabled={!isGrappingInitialized}
                   />
                   <Button
                     variant="contained"
                     color="primary"
                     startIcon={<AddIcon />}
                     onClick={handleAddWaypoint}
-                    disabled={status === 'loading'}
+                    disabled={status === 'loading' || !isGrappingInitialized}
                   >
                     添加航点
                   </Button>
@@ -310,17 +490,9 @@ const CruiseControl: React.FC = () => {
                     color="success"
                     startIcon={<SaveIcon />}
                     onClick={handleSaveWaypoints}
-                    disabled={status === 'loading' || (waypoints?.length === 0)}
+                    disabled={status === 'loading' || (waypoints?.length === 0) || !isGrappingInitialized}
                   >
                     保存航点
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    startIcon={<ImportIcon />}
-                    onClick={handleImportWaypoints}
-                    disabled={status === 'loading'}
-                  >
-                    导入航点
                   </Button>
                   <Button
                     variant="contained"
@@ -360,7 +532,7 @@ const CruiseControl: React.FC = () => {
                               edge="end"
                               color="primary"
                               onClick={() => handleGotoWaypoint(waypoint.name)}
-                              disabled={status === 'loading'}
+                              disabled={status === 'loading' || !isGrappingInitialized}
                             >
                               <GoToIcon />
                             </IconButton>
@@ -371,88 +543,24 @@ const CruiseControl: React.FC = () => {
                     ))
                   ) : (
                     <ListItem>
-                      <ListItemText primary="暂无航点" secondary="请添加或导入航点" />
+                      <ListItemText primary="暂无航点" secondary="请添加航点" />
                     </ListItem>
                   )}
                 </List>
               </Paper>
             </CardContent>
           </Card>
-        </Stack>
-      </TabPanel>
 
-      {/* 抓取控制面板 */}
-      <TabPanel value={tabValue} index={1}>
-        <Card>
-          <CardContent>
-            <Typography variant="h6" component="h2" gutterBottom>
-              抓取控制
-            </Typography>
-
-            <Stack spacing={3}>
-              <Box>
-                <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 'medium' }}>
-                  1. 系统初始化
-                </Typography>
-                <Button
-                  variant="contained"
-                  color="primary"
-                  startIcon={<InitIcon />}
-                  onClick={handleInitGrapping}
-                  disabled={isGrappingInitialized || status === 'loading'}
-                >
-                  初始化抓取系统
-                </Button>
-                {isGrappingInitialized && (
-                  <Chip 
-                    color="success" 
-                    label="抓取系统已初始化" 
-                    variant="outlined" 
-                    size="small"
-                    sx={{ ml: 2 }}
-                  />
-                )}
-              </Box>
+          <Card>
+            <CardContent>
+              <Typography variant="h6" component="h2" gutterBottom>
+                抓取控制
+              </Typography>
 
               <Box>
                 <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 'medium' }}>
-                  2. 目标位置设置
+                  开始抓取任务
                 </Typography>
-                <Grid container spacing={2} sx={{ mb: 2 }}>
-                  <Grid sx={{ gridColumn: { xs: 'span 12', sm: 'span 4' } }}>
-                    <TextField
-                      label="X坐标"
-                      type="number"
-                      size="small"
-                      value={targetPosition.x}
-                      onChange={(e) => handlePositionChange('x', e.target.value)}
-                      disabled={!isGrappingInitialized || isGrappingRunning}
-                      fullWidth
-                    />
-                  </Grid>
-                  <Grid sx={{ gridColumn: { xs: 'span 12', sm: 'span 4' } }}>
-                    <TextField
-                      label="Y坐标"
-                      type="number"
-                      size="small"
-                      value={targetPosition.y}
-                      onChange={(e) => handlePositionChange('y', e.target.value)}
-                      disabled={!isGrappingInitialized || isGrappingRunning}
-                      fullWidth
-                    />
-                  </Grid>
-                  <Grid sx={{ gridColumn: { xs: 'span 12', sm: 'span 4' } }}>
-                    <TextField
-                      label="Z坐标"
-                      type="number"
-                      size="small"
-                      value={targetPosition.z}
-                      onChange={(e) => handlePositionChange('z', e.target.value)}
-                      disabled={!isGrappingInitialized || isGrappingRunning}
-                      fullWidth
-                    />
-                  </Grid>
-                </Grid>
                 <Button
                   variant="contained"
                   color="success"
@@ -469,63 +577,200 @@ const CruiseControl: React.FC = () => {
                   </Alert>
                 )}
               </Box>
-            </Stack>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </Stack>
       </TabPanel>
       
       {/* 语音控制面板 */}
-      <TabPanel value={tabValue} index={2}>
+      <TabPanel value={tabValue} index={1}>
         <Card>
           <CardContent>
             <Typography variant="h6" component="h2" gutterBottom>
               语音控制
             </Typography>
 
-            <Box sx={{ mb: 2 }}>
-              <Typography variant="body1" paragraph>
-                通过语音指令控制机器人。支持的指令类型：
-              </Typography>
-              <List dense>
-                <ListItem>
-                  <ListItemText primary="开始建图 - 启动仿真建图流程" />
-                </ListItem>
-                <ListItem>
-                  <ListItemText primary="导入地图 - 加载已保存的地图" />
-                </ListItem>
-                <ListItem>
-                  <ListItemText primary="抓取物品 - 初始化并执行抓取流程" />
-                </ListItem>
-                <ListItem>
-                  <ListItemText primary="标注航点 - 在当前位置标记航点" />
-                </ListItem>
-                <ListItem>
-                  <ListItemText primary="去[地点名称] - 导航到指定航点，如 '去客厅'" />
-                </ListItem>
-              </List>
+            <Typography variant="body1" paragraph>
+              通过语音指令控制机器人。支持的指令类型：
+            </Typography>
+
+            <Box sx={{ display: 'flex', flexDirection: {xs: 'column', md: 'row'}, gap: 2, mb: 2 }}>
+              <Box sx={{ flex: 1 }}>
+                <Paper elevation={0} variant="outlined" sx={{ p: 2, height: '100%' }}>
+                  <Typography variant="subtitle1" gutterBottom fontWeight="medium">
+                    预设指令
+                  </Typography>
+                  <List dense>
+                    <ListItem>
+                      <ListItemText 
+                        primary="开始建图" 
+                        secondary="启动仿真建图流程" 
+                      />
+                    </ListItem>
+                    <ListItem>
+                      <ListItemText 
+                        primary="导入地图" 
+                        secondary="加载已保存的地图" 
+                      />
+                    </ListItem>
+                    <ListItem>
+                      <ListItemText 
+                        primary="抓取物品" 
+                        secondary="初始化并执行抓取流程" 
+                      />
+                    </ListItem>
+                    <ListItem>
+                      <ListItemText 
+                        primary="标注航点" 
+                        secondary="在当前位置添加航点" 
+                      />
+                    </ListItem>
+                  </List>
+                </Paper>
+              </Box>
+              <Box sx={{ flex: 1 }}>
+                <Paper elevation={0} variant="outlined" sx={{ p: 2, height: '100%' }}>
+                  <Typography variant="subtitle1" gutterBottom fontWeight="medium">
+                    导航指令
+                  </Typography>
+                  <List dense>
+                    <ListItem>
+                      <ListItemText 
+                        primary="前往[地点名称]" 
+                        secondary="导航到指定位置，例如'去客厅'、'前往航点1'" 
+                      />
+                    </ListItem>
+                    <ListItem>
+                      <ListItemText 
+                        primary="自然语言支持" 
+                        secondary="系统能理解不同表达，如'去客厅'、'移动到厨房'" 
+                      />
+                    </ListItem>
+                  </List>
+                </Paper>
+              </Box>
             </Box>
 
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Alert severity="info" sx={{ mb: 3 }}>
+              <Typography variant="body2">
+                <strong>使用说明：</strong> 在下方输入框中输入指令，或点击"<VoiceIcon fontSize="small" sx={{ verticalAlign: 'middle' }} />"按钮进行语音输入，
+                然后点击"发送指令"按钮，系统将识别您的意图并显示确认对话框。
+                确认后系统将执行相应操作，取消则可重新输入指令。
+              </Typography>
+            </Alert>
+
+            {!speechSupported && (
+              <Alert severity="warning" sx={{ mb: 3 }}>
+                <Typography variant="body2">
+                  <strong>语音功能不可用：</strong> 您的浏览器可能不支持语音识别，或者模型文件无法访问。
+                  请尝试使用Chrome或Edge浏览器，或者<a href="/models/model-check.html" target="_blank">检查模型文件</a>。
+                </Typography>
+              </Alert>
+            )}
+
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
               <TextField
-                label="输入语音指令"
+                label="输入中文指令"
                 variant="outlined"
                 fullWidth
                 value={voiceCommand}
                 onChange={(e) => setVoiceCommand(e.target.value)}
-                placeholder="例如：开始建图、去客厅、标注航点等"
+                placeholder="例如：'前往客厅'、'开始建图'、'标记当前位置为厨房'"
+                sx={{ flexGrow: 1 }}
+                disabled={recognizing || isInitializing}
+                onKeyPress={(e) => {
+                  if (e.key === 'Enter' && voiceCommand.trim()) {
+                    handleRecognizeCommand();
+                  }
+                }}
               />
+              <Tooltip title={recognizing ? "点击停止录音" : "点击开始语音输入"}>
+                <span>
+                  <Button
+                    variant="contained"
+                    color={recognizing ? "error" : "primary"}
+                    startIcon={recognizing ? <MicOffIcon /> : <VoiceIcon />}
+                    onClick={handleSpeechButtonClick}
+                    disabled={(isInitializing || !speechSupported) || recognizing}
+                    sx={{ minWidth: '120px' }}
+                  >
+                    {recognizing ? '停止录音' : '点击说话'}
+                  </Button>
+                </span>
+              </Tooltip>
               <Button
                 variant="contained"
                 color="primary"
-                startIcon={<VoiceIcon />}
-                onClick={handleVoiceCommand}
+                startIcon={recognizing ? <CircularProgress size={20} color="inherit" /> : <SendIcon />}
+                onClick={handleRecognizeCommand}
+                disabled={!voiceCommand.trim() || status === 'loading' || recognizing || isInitializing}
               >
                 发送指令
               </Button>
             </Box>
+            
+            {isInitializing && (
+              <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(255, 152, 0, 0.1)', py: 1, borderRadius: 1 }}>
+                <DownloadingIcon color="warning" />
+                <Typography variant="body2" color="warning.main" sx={{ ml: 1 }}>
+                  正在加载语音识别模型，首次加载可能需要一些时间...
+                </Typography>
+              </Box>
+            )}
+            
+            {/* 当有状态消息但不是在初始化或识别中时显示 */}
+            {statusMessage && !isInitializing && !recognizing && (
+              <Box sx={{ mt: 2 }}>
+                <Alert severity="warning" variant="outlined">
+                  {statusMessage}
+                  {statusMessage.includes('模型') && (
+                    <Box mt={1}>
+                      <a href="/models/model-check.html" target="_blank">点击此处检查模型文件</a>
+                    </Box>
+                  )}
+                </Alert>
+              </Box>
+            )}
           </CardContent>
         </Card>
       </TabPanel>
+
+      {/* 指令确认对话框 */}
+      <Dialog
+        open={confirmDialogOpen}
+        onClose={handleConfirmClose}
+        aria-labelledby="alert-dialog-title"
+        aria-describedby="alert-dialog-description"
+      >
+        <DialogTitle id="alert-dialog-title">
+          {"确认执行指令"}
+        </DialogTitle>
+        <DialogContent>
+          {recognizedCommand?.commandType === 'unknown' ? (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              无法识别您的指令，请尝试更明确的表述。
+            </Alert>
+          ) : (
+            <DialogContentText id="alert-dialog-description">
+              系统识别到您想要执行的指令是：<Typography component="span" fontWeight="bold">{recognizedCommand?.displayText}</Typography>
+              <br />
+              确定要执行该指令吗？
+            </DialogContentText>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleConfirmClose} color="inherit">取消</Button>
+          <Button 
+            onClick={handleConfirmExecute} 
+            autoFocus
+            disabled={recognizedCommand?.commandType === 'unknown'}
+            color="primary"
+            variant="contained"
+          >
+            确认执行
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };
