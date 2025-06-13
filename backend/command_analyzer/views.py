@@ -133,7 +133,7 @@ def recognize_speech(request):
     transcript = "".join(s.text for s in segments)
     print(transcript)
     return JsonResponse(
-        {"text": transcript},
+        {"text": transcript, "status": 200},
         json_dumps_params={"ensure_ascii": False},   # 关键参数
         status=200
     )
