@@ -28,7 +28,7 @@ class RemoteSpeechRecognitionService implements ISpeechRecognitionService {
   private onResult: (result: SpeechRecognitionResult) => void = () => {};
   private onStatusChange: (status: string) => void = () => {};
   private recordingDuration: number = 5000; // 5秒录音时间
-  
+
   /**
    * 初始化语音识别服务
    */
@@ -104,7 +104,7 @@ class RemoteSpeechRecognitionService implements ISpeechRecognitionService {
         try {
           // 合并音频块
           const audioBlob = new Blob(this.chunks, { type: this.mediaRecorder?.mimeType || 'audio/webm' });
-          
+      
           // 转换为Base64
           const reader = new FileReader();
           reader.readAsDataURL(audioBlob);
@@ -113,7 +113,7 @@ class RemoteSpeechRecognitionService implements ISpeechRecognitionService {
             // 移除Base64前缀 (e.g., "data:audio/webm;base64,")
             const base64Audio = base64data.split(',')[1];
             
-            try {
+        try {
               // 创建axios实例
               const API_BASE_URL = 'http://localhost:8000/api';
               const api = axios.create({
@@ -123,7 +123,7 @@ class RemoteSpeechRecognitionService implements ISpeechRecognitionService {
                 },
                 timeout: 10000, // 设置10秒超时
               });
-              
+          
               // 发送到后端
               const response = await api.post('/analyzer/recognize-speech', {
                 audio_data: base64Audio,
@@ -144,7 +144,7 @@ class RemoteSpeechRecognitionService implements ISpeechRecognitionService {
                   confidence: 0,
                   error: errorMsg
                 });
-              }
+          }
             } catch (error: any) {
               const errorMsg = error.message || '未知错误';
               console.error('语音识别请求失败:', error);
@@ -169,8 +169,8 @@ class RemoteSpeechRecognitionService implements ISpeechRecognitionService {
             text: '',
             confidence: 0,
             error: errorMsg
-          });
-          
+      });
+      
           // 重置状态
           this.resetState();
         }

@@ -63,6 +63,7 @@ api.interceptors.response.use(
 export interface ApiResponse {
   status: number;
   message: string;
+  waypoints?: Waypoint[];
   extra?: any;
 }
 

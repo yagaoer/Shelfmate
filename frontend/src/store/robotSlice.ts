@@ -392,7 +392,9 @@ const robotSlice = createSlice({
       })
       .addCase(getWaypoints.fulfilled, (state, action) => {
         state.status = 'success';
-        if (action.payload.extra?.waypoints) {
+        if (action.payload.waypoints) {
+          state.waypoints = action.payload.waypoints;
+        } else if (action.payload.extra?.waypoints) {
           state.waypoints = action.payload.extra.waypoints;
         }
         state.error = null;
