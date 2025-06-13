@@ -2,7 +2,7 @@ from . import paths
 
 SETUP_ROS_ENVS = f"source {paths.setup_path} && echo 'ROS environment initialized'"
 
-START_PREREQ = f"roslaunch shelfmate prereq.launch sim:={paths.SIM_MODE}"
+START_PREREQ = f"roslaunch shelfmate prereq.launch sirom:={paths.SIM_MODE}"
 START_RUN    = "roslaunch shelfmate run.launch"
 START_SIM    = f"{START_PREREQ} & sleep 2 && {START_RUN}"
 
@@ -14,7 +14,7 @@ QUIT_ALL                = "rostopic pub -1 /sm/cmd std_msgs/String \"{data: 'qui
 LOAD_MAP                = "rostopic pub -1 /sm/mapping/cmd std_msgs/String \"{data: 'load'}\""
 UNLOAD_MAP              = "rostopic pub -1 /sm/mapping/cmd std_msgs/String \"{data: 'unload'}\""
 
-INIT_GRAPPING           = f"{START_BASIC_MAPPING} && sleep 2 &&{KILL_RVIZ} && sleep 2 && {LOAD_MAP}"
+INIT_GRAPPING           = f"{LOAD_MAP}"
 START_GRAPPING          = "rostopic pub -1 /sm/pickup/cmd std_msgs/String \"{data: 'run'}\""
 
 GET_ROBOT_POSITION = "rostopic echo -n1 /odom"

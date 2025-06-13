@@ -155,7 +155,7 @@ export const RobotService = {
 
   // 导航(Navigate)相关API
   addWaypoint: async (name?: string): Promise<ApiResponse> => {
-    const response = await api.post<ApiResponse>('/navigate/add_waypoint', { 
+    const response = await api.post<ApiResponse>('/navigate/add_waypoint_new', { 
       name: name 
     });
     return response.data;
