@@ -116,7 +116,7 @@ const HomePage: React.FC = () => {
         </Typography>
         <Grid container spacing={3} sx={{ mt: 2 }}>
           <Grid sx={{ gridColumn: { xs: 'span 12', md: 'span 4' } }}>
-            <Box sx={{ textAlign: 'center' }}>
+            <Box sx={{ textAlign: 'left' }}>
               <Typography variant="subtitle1" gutterBottom fontWeight="bold">
                 建图与仿真
               </Typography>
@@ -126,7 +126,7 @@ const HomePage: React.FC = () => {
             </Box>
           </Grid>
           <Grid sx={{ gridColumn: { xs: 'span 12', md: 'span 4' } }}>
-            <Box sx={{ textAlign: 'center' }}>
+            <Box sx={{ textAlign: 'left' }}>
               <Typography variant="subtitle1" gutterBottom fontWeight="bold">
                 航点导航
               </Typography>
@@ -136,7 +136,7 @@ const HomePage: React.FC = () => {
             </Box>
           </Grid>
           <Grid sx={{ gridColumn: { xs: 'span 12', md: 'span 4' } }}>
-            <Box sx={{ textAlign: 'center' }}>
+            <Box sx={{ textAlign: 'left' }}>
               <Typography variant="subtitle1" gutterBottom fontWeight="bold">
                 物品抓取
               </Typography>

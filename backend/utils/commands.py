@@ -2,7 +2,7 @@ from . import paths
 
 SETUP_ROS_ENVS = f"source {paths.setup_path} && echo 'ROS environment initialized'"
 
-START_PREREQ = f"roslaunch shelfmate prereq.launch sirom:={paths.SIM_MODE}"
+START_PREREQ = f"roslaunch shelfmate prereq.launch sim:={paths.SIM_MODE}"
 START_RUN    = "roslaunch shelfmate run.launch"
 START_SIM    = f"{START_PREREQ} & sleep 2 && {START_RUN}"
 

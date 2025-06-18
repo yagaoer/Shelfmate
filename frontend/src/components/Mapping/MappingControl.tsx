@@ -151,7 +151,7 @@ const MappingControl: React.FC = () => {
                   disabled={isSimulationRunning || status === 'loading'}
                   fullWidth
                 >
-                  启动仿真环境
+                  启动机器人环境
                 </Button>
               </Grid>
               <Grid sx={{ gridColumn: { xs: 'span 6' } }}>
@@ -163,7 +163,7 @@ const MappingControl: React.FC = () => {
                   disabled={!isSimulationRunning || status === 'loading'}
                   fullWidth
                 >
-                  停止仿真环境
+                  停止机器人环境
                 </Button>
               </Grid>
             </Grid>
