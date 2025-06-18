@@ -139,7 +139,7 @@ const MappingControl: React.FC = () => {
         <Stack spacing={3}>
           <Box>
             <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 'bold' }}>
-              1. 仿真环境控制
+              1. 机器人环境控制
             </Typography>
             <Grid container spacing={2}>
               <Grid sx={{ gridColumn: { xs: 'span 6' } }}>
