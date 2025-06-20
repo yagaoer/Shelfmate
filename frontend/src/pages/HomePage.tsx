@@ -1,11 +1,8 @@
 import React from 'react';
 import { Box, Container, Grid, Typography, Paper, useTheme } from '@mui/material';
-import { motion } from 'framer-motion';
-import NavCard from '../components/Home/NavCard';
+import { Link } from 'react-router-dom';
 import MapIcon from '@mui/icons-material/Map';
-import ExploreIcon from '@mui/icons-material/Explore';
-import MiscellaneousServicesIcon from '@mui/icons-material/MiscellaneousServices';
-import BookmarkIcon from '@mui/icons-material/Bookmark';
+import RouteIcon from '@mui/icons-material/Route';
 
 const HomePage: React.FC = () => {
   const theme = useTheme();
@@ -14,107 +11,141 @@ const HomePage: React.FC = () => {
   const navItems = [
     {
       title: '建图界面',
-      icon: <MapIcon />,
-      description: '启动机器人并生成新地图，实时预览建图进度',
+      icon: <MapIcon fontSize="large" />,
+      description: '启动仿真环境、执行建图任务、保存和加载地图',
       to: '/mapping',
       color: theme.palette.primary.main,
     },
     {
-      title: '地图界面',
-      icon: <ExploreIcon />,
-      description: '管理和查看已保存的地图，进行路径规划',
-      to: '/maps',
+      title: '巡航界面',
+      icon: <RouteIcon fontSize="large" />,
+      description: '航点管理、路径导航、抓取控制和语音指令',
+      to: '/cruise',
       color: theme.palette.secondary.main,
     },
-    {
-      title: '服务界面',
-      icon: <MiscellaneousServicesIcon />,
-      description: '配置机器人服务参数和执行任务',
-      to: '/services',
-      color: '#ff9800',
-    },
-    {
-      title: '标注页面',
-      icon: <BookmarkIcon />,
-      description: '在地图上添加标记点和路径规划点',
-      to: '/markers',
-      color: '#9c27b0',
-    },
   ];
-
-  // 容器动画
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-      },
-    },
-  };
 
   return (
     <Container maxWidth="lg">
       <Box sx={{ 
-        backgroundImage: `radial-gradient(${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.02)'} 1px, transparent 1px)`,
+        backgroundImage: `radial-gradient(rgba(0,0,0,0.02) 1px, transparent 1px)`,
         backgroundSize: '20px 20px',
         borderRadius: 3,
         p: { xs: 2, md: 5 },
         mb: 6
       }}>
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+        <Typography 
+          variant="h3" 
+          component="h1" 
+          align="center"
+          gutterBottom
+          sx={{ 
+            fontWeight: 700,
+            background: `linear-gradient(120deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            mb: 1
+          }}
         >
-          <Typography 
-            variant="h3" 
-            component="h1" 
-            align="center"
-            gutterBottom
-            sx={{ 
-              fontWeight: 700,
-              background: `linear-gradient(120deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              mb: 1
-            }}
-          >
-            仓储机器人管理系统
-          </Typography>
-          <Typography 
-            variant="h6" 
-            component="h2" 
-            align="center" 
-            color="text.secondary"
-            gutterBottom
-            sx={{ mb: 4 }}
-          >
-            高效、智能的仓储自动化管理平台
-          </Typography>
-        </motion.div>
+          仓储机器人管理系统
+        </Typography>
+        <Typography 
+          variant="h6" 
+          component="h2" 
+          align="center" 
+          color="text.secondary"
+          gutterBottom
+          sx={{ mb: 4 }}
+        >
+          高效、智能的仓储自动化管理平台
+        </Typography>
 
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-        >
-          <Grid container spacing={3}>
-            {navItems.map((item, index) => (
-              <Grid key={index} sx={{ gridColumn: { xs: 'span 12', sm: 'span 6', md: 'span 3' } }}>
-                <NavCard {...item} />
-              </Grid>
-            ))}
-          </Grid>
-        </motion.div>
+        <Grid container spacing={4} justifyContent="center">
+          {navItems.map((item, index) => (
+            <Grid sx={{ gridColumn: { xs: 'span 12', sm: 'span 6' } }} key={index}>
+              <Paper
+                component={Link}
+                to={item.to}
+                sx={{
+                  p: 4,
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  textAlign: 'center',
+                  borderRadius: 2,
+                  textDecoration: 'none',
+                  color: 'inherit',
+                  transition: 'transform 0.3s, box-shadow 0.3s',
+                  '&:hover': {
+                    transform: 'translateY(-5px)',
+                    boxShadow: 3,
+                  },
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 80,
+                    height: 80,
+                    borderRadius: '50%',
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    bgcolor: `${item.color}15`,
+                    color: item.color,
+                    mb: 3,
+                  }}
+                >
+                  {item.icon}
+                </Box>
+                <Typography variant="h5" gutterBottom>
+                  {item.title}
+                </Typography>
+                <Typography variant="body1" color="text.secondary">
+                  {item.description}
+                </Typography>
+              </Paper>
+            </Grid>
+          ))}
+        </Grid>
       </Box>
       
-      <Box component={Paper} sx={{ p: 3, borderRadius: 2, mt: 3 }}>
-        <Typography variant="body2" color="text.secondary" align="center">
-          本系统实现了机器人控制、地图生成和管理等功能，为仓储物流提供智能化解决方案。
-          <br />
-          使用现代化的前端技术和响应式设计，确保在各种设备上都能提供良好的用户体验。
+      <Box component={Paper} sx={{ p: 4, borderRadius: 2, mt: 3 }}>
+        <Typography variant="h6" component="h3" gutterBottom align="center">
+          系统功能
         </Typography>
+        <Grid container spacing={3} sx={{ mt: 2 }}>
+          <Grid sx={{ gridColumn: { xs: 'span 12', md: 'span 4' } }}>
+            <Box sx={{ textAlign: 'left' }}>
+              <Typography variant="subtitle1" gutterBottom fontWeight="bold">
+                建图与仿真
+              </Typography>
+              <Typography variant="body2">
+                支持启动仿真环境、开始建图、保存地图、加载地图等功能，实现完整的地图构建流程。
+              </Typography>
+            </Box>
+          </Grid>
+          <Grid sx={{ gridColumn: { xs: 'span 12', md: 'span 4' } }}>
+            <Box sx={{ textAlign: 'left' }}>
+              <Typography variant="subtitle1" gutterBottom fontWeight="bold">
+                航点导航
+              </Typography>
+              <Typography variant="body2">
+                支持添加航点、保存航点、导入航点和导航到指定航点，确保机器人可以准确到达目标位置。
+              </Typography>
+            </Box>
+          </Grid>
+          <Grid sx={{ gridColumn: { xs: 'span 12', md: 'span 4' } }}>
+            <Box sx={{ textAlign: 'left' }}>
+              <Typography variant="subtitle1" gutterBottom fontWeight="bold">
+                物品抓取
+              </Typography>
+              <Typography variant="body2">
+                提供抓取系统初始化和执行抓取任务功能，支持目标位置坐标设置，实现精确抓取。
+              </Typography>
+            </Box>
+          </Grid>
+        </Grid>
       </Box>
     </Container>
   );
